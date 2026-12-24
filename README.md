@@ -5,7 +5,8 @@ and an emphasis on post-quantum algorithms. It has four parts: hash functions,
 symmetric ciphers, the asymmetric schemes that quantum computers break, and
 the post-quantum schemes that replace them.
 
-The site is being written. Most pages are placeholders so far.
+The site is being written. The pages on what a hash function is and on LMS
+are done, and the rest are placeholders so far.
 
 ## Commands
 
@@ -17,6 +18,7 @@ npm run dev      # serve the site locally, with live reload
 npm run build    # write the static site to dist/
 npm run preview  # serve dist/
 npm run check    # type-check the pages and diagrams
+npm test         # check the LMS code against the test vector of RFC 9858
 ```
 
 `dist/` is plain HTML, CSS and JavaScript, and any static host can serve it.
@@ -37,16 +39,19 @@ SITE_BASE=/pq-explainer/ npm run build
 | `src/pages/[...slug].astro` | The "under construction" page of every page not written yet |
 | `src/components` | Parts of pages that need no JavaScript |
 | `src/components/widgets` | The interactive diagrams, as Svelte components |
+| `src/lib/lms.ts` | LMS and LM-OTS signing and verification, which the diagrams draw from |
+| `src/lib/forge.ts` | How much work a forgery takes after a one-time key signs more than once |
+| `src/lib/demo.ts` | The key that the diagrams draw |
 | `src/styles/global.css` | Colors, type and the shared look of the diagrams |
 
 ## Writing a page
 
 Every page is listed in `src/data/nav.ts`. A page there with the status
 `planned` has no file of its own, and `src/pages/[...slug].astro` serves a
-placeholder at its path. To write the page at `/post-quantum/lms/`:
+placeholder at its path. To write the page at `/post-quantum/xmss/`:
 
-1. Add `src/pages/post-quantum/lms.astro`, with its text inside
-   `<Page path="/post-quantum/lms/">`.
+1. Add `src/pages/post-quantum/xmss.astro`, with its text inside
+   `<Page path="/post-quantum/xmss/">`.
 2. Set the page's status to `ready` in `src/data/nav.ts`.
 
 To add a page that is not in the menu yet, add it to `src/data/nav.ts` first.
@@ -60,6 +65,12 @@ file.
   opens the menu on a narrow screen.
 - The diagrams are [Svelte](https://svelte.dev) components. Astro renders
   them at build time too, so a page is complete before its scripts load.
-- The look comes from the explainer of
-  [pq-vault](https://github.com/jbencin-stacks/pq-vault), where this site's
-  pages on LMS were first written.
+- The diagrams show real values. `src/lib/lms.ts` signs and verifies with
+  one-time keys of width 4, and `npm test` checks it against the signature in
+  appendix A.4 of RFC 9858.
+- Four colors mean the same thing in every diagram of a signature scheme:
+  secret, in the signature, computable by anyone, and public key. They are
+  defined once, in `src/styles/global.css`.
+
+The signer here exists to draw diagrams. It is not hardened, and should not
+sign anything that matters.

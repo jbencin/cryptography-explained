@@ -1,0 +1,111 @@
+---
+import HashAvalanche from "../../components/widgets/HashAvalanche.svelte";
+import { url } from "../../data/nav";
+import Page from "../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/what-is-a-hash-function/"
+  lead="A hash function turns any piece of data into a short fingerprint. Computing it is fast, and nobody knows a way to undo it."
+>
+  <h2>A fingerprint for data</h2>
+  <p>
+    A hash function takes an input of any length, such as a word, a file or a whole disk, and gives back a short output
+    of a fixed size. The output is called a <em>hash</em>, or a digest. SHA-256, the most widely used hash function,
+    always gives 256 bits. That is 32 bytes, usually written as 64 hexadecimal digits.
+  </p>
+  <p>A hash works as a fingerprint of its input, because of three things:</p>
+  <ul>
+    <li>The same input always gives the same output. Nothing in a hash function is random.</li>
+    <li>Any change to the input, however small, gives an unrelated output.</li>
+    <li>Nobody has ever found two inputs that give the same output.</li>
+  </ul>
+  <p>
+    Try it. Change one letter in either box, or make an input much longer, and watch what happens to its hash.
+  </p>
+  <HashAvalanche client:load />
+
+  <h2>Unique, in practice</h2>
+  <p>
+    There are more possible inputs than there are 256-bit outputs, so some inputs must share a hash. Two inputs that do
+    are called a <em>collision</em>. Collisions exist, and what a hash function promises is that nobody can find one.
+  </p>
+  <p>
+    The best known way to find a collision in SHA-256 is to hash about 2<sup>128</sup> different inputs and wait for
+    two of the results to match. A billion computers that each hashed a billion inputs a second would take about ten
+    trillion years to get that far.
+  </p>
+  <p>
+    So a hash can stand in for its input. If two files have the same SHA-256 hash, they are the same file, and it is
+    enough to compare 32 bytes to know it.
+  </p>
+
+  <h2>One-way</h2>
+  <p>
+    Going from a short input to its hash takes a computer about a millionth of a second. Going the other way, from a
+    hash to an input that produces it, has no known shortcut. The only method is to guess inputs and hash each one, and
+    for a 256-bit hash that takes about 2<sup>256</sup> guesses. That number has 78 digits.
+  </p>
+  <p>
+    This is by design. Inside, a hash function mixes its input through many rounds of simple steps, until no pattern in
+    the input can be seen in the output. With no pattern, there is nothing for an attack to work with. The pages on
+    <a href={url("/hash-functions/sha-2/")}>SHA-2</a> and <a href={url("/hash-functions/sha-3/")}>SHA-3</a> show how.
+  </p>
+  <div class="callout">
+    <strong>One-way is not the same as secret</strong>
+    A hash hides its input only if the input is hard to guess. The hash of a four-digit code can be reversed by hashing
+    all ten thousand codes and looking for the one that matches.
+  </div>
+
+  <h2>The three properties, by name</h2>
+  <p>Cryptographers name three things that an attacker should not be able to do, from the hardest to the easiest:</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Property</th><th>What nobody can do</th><th class="num">Hashes it takes, for SHA-256</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Preimage resistance</td>
+          <td>Given a hash, find an input that produces it</td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+        <tr>
+          <td>Second-preimage resistance</td>
+          <td>Given an input, find a different input with the same hash</td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+        <tr>
+          <td>Collision resistance</td>
+          <td>Find any two inputs with the same hash</td>
+          <td class="num">2<sup>128</sup></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    A collision takes far fewer tries because the attacker is free to choose both inputs. Any two that match will do,
+    and among many hashes there are many pairs.
+  </p>
+  <p>
+    A quantum computer changes these numbers less than it changes most of cryptography. Grover's search finds a
+    preimage in about 2<sup>128</sup> steps in place of 2<sup>256</sup>, which is still out of reach. No quantum method
+    is known that makes collisions cheaper in practice.
+  </p>
+
+  <h2>What hashes are for</h2>
+  <ul>
+    <li>
+      <strong>Checking that data is unchanged.</strong> Publish the hash of a file, and anyone who downloads the file
+      can hash it and compare.
+    </li>
+    <li>
+      <strong>Signing.</strong> A signature scheme signs the hash of a message, which is always the same short size,
+      and not the message itself.
+    </li>
+    <li>
+      <strong>Building other schemes.</strong> <a href={url("/post-quantum/lms/")}>LMS</a> makes signatures from a hash
+      function and nothing else, which is why a quantum computer does not break it.
+    </li>
+  </ul>
+</Page>

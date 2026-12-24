@@ -9,13 +9,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/svelte": "^9.1.7",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@noble/hashes": "^2.5.1",
     "astro": "^7.5.2",
     "svelte": "^5.61.1"
   },

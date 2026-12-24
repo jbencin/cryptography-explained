@@ -18,9 +18,12 @@ if (index < 0) throw new Error(`No page at ${path} in data/nav.ts`);
 const { page, section, groups } = pages[index];
 const previous = pages[index - 1]?.page;
 const next = pages[index + 1]?.page;
+// A page of a group inside a group, such as a page on LMS, names that group
+// in its title, which would not say what it is about otherwise
+const title = [page.title, ...(groups.length > 1 ? groups.slice(-1) : []), SITE_NAME].join(" · ");
 ---
 
-<Base title={`${page.title} · ${SITE_NAME}`} description={page.summary} section={section.id}>
+<Base title={title} description={page.summary} section={section.id}>
   <div class="shell">
     <aside>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">

@@ -1,0 +1,124 @@
+---
+import Legend from "../../../components/Legend.astro";
+import ChainWalk from "../../../components/widgets/ChainWalk.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/post-quantum/lms/"
+  lead="LMS makes signatures out of a hash function and nothing else. This page shows why that matters, and how a row of hashes can sign a single digit."
+>
+  <h2>Why build signatures from hashes</h2>
+  <p>
+    ECDSA, one of the most widely used signature schemes, rests on one mathematical problem: finding a discrete
+    logarithm on an elliptic curve. That problem has structure, and attacks work by using structure. Shor's algorithm
+    solves it outright on a large enough quantum computer. That is the subject of the page on
+    <a href={url("/legacy/rsa-and-ecdsa/")}>RSA and ECDSA</a>.
+  </p>
+  <p>
+    A hash function has no such structure. The best known quantum attack on it is Grover's search, which halves the
+    number of bits of security and no more. LMS is built from a hash function and nothing else, so breaking it means
+    breaking the hash.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th></th><th>ECDSA on the curve P-256</th><th>LMS with 192-bit hashes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Security rests on</td>
+          <td>The discrete logarithm of an elliptic curve</td>
+          <td>A hash function being hard to reverse</td>
+        </tr>
+        <tr>
+          <td>Best quantum attack</td>
+          <td>Shor's algorithm: the private key from the public key</td>
+          <td>Grover's search: a square-root speedup</td>
+        </tr>
+        <tr>
+          <td>Security against an ordinary computer</td>
+          <td>128 bits by the best published attack. Unpublished ones may do better</td>
+          <td>192 bits</td>
+        </tr>
+        <tr>
+          <td>Security against a quantum computer</td>
+          <td>None</td>
+          <td>96 bits</td>
+        </tr>
+        <tr>
+          <td>Private key size</td>
+          <td>32 bytes</td>
+          <td>24 bytes: a seed that every one-time key is derived from</td>
+        </tr>
+        <tr>
+          <td>Public key size</td>
+          <td>33 bytes</td>
+          <td>48 bytes</td>
+        </tr>
+        <tr>
+          <td>Signatures from one key</td>
+          <td>Unlimited</td>
+          <td>32 to 33,554,432, chosen when the key is made</td>
+        </tr>
+        <tr>
+          <td>Signature size</td>
+          <td>64 bytes</td>
+          <td>780 to 1,860 bytes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The last two rows are the price. LMS signatures are large, and a key can make only a set number of them. These
+    three pages explain where both limits come from.
+  </p>
+  <p>
+    LMS comes in several sizes. The figures here are for the ones that keep 192 bits of each hash, which are the ones
+    these pages use. <a href={url("/post-quantum/lms/merkle-tree/") + "#parameters"}>Parameters and standards</a> lists
+    the rest.
+  </p>
+
+  <h2>The hash function</h2>
+  <p>
+    A hash function turns any input into a short output of a fixed size. LMS relies on one property of it above all:
+    nobody can go backward from an output to an input that produces it.
+    <a href={url("/hash-functions/what-is-a-hash-function/")}>What is a hash function?</a> covers that property and the
+    others.
+  </p>
+  <p>
+    The LMS on these pages uses SHA-256 and keeps the first 24 bytes of each result, which is 192 bits.
+  </p>
+
+  <h2>A chain of hashes</h2>
+  <p>
+    Take a secret random value and hash it. Hash the result, and keep going for 15 steps. That gives a chain of 16
+    values, numbered 0 to 15. Publish only the last one.
+  </p>
+  <p>Now the chain can sign one digit from 0 to 15:</p>
+  <ol>
+    <li><strong>To sign the digit <em>d</em></strong>, reveal value <em>d</em> of the chain.</li>
+    <li>
+      <strong>To verify</strong>, hash the revealed value 15 − <em>d</em> more times and compare the result with the
+      published end.
+    </li>
+  </ol>
+  <p>
+    Only the signer could have produced value <em>d</em>, because getting there from the published end would mean
+    hashing backward.
+  </p>
+  <Legend />
+  <ChainWalk client:load />
+
+  <h2>The gap this leaves</h2>
+  <p>
+    A chain protects in one direction only. Someone who sees the signature for 6 can hash it once more and present a
+    valid signature for 7, or for any digit up to 15. So one chain alone lets a forger raise the digit, though never
+    lower it.
+  </p>
+  <p>
+    The <a href={url("/post-quantum/lms/one-time-signatures/")}>next page</a> closes that gap with a checksum, and puts 51 chains
+    together to sign a whole message.
+  </p>
+</Page>

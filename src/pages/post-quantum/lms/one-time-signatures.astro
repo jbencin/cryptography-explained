@@ -1,0 +1,161 @@
+---
+import ChecksumDemo from "../../../components/widgets/ChecksumDemo.svelte";
+import OtsGrid from "../../../components/widgets/OtsGrid.svelte";
+import ReuseDemo from "../../../components/widgets/ReuseDemo.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/post-quantum/lms/one-time-signatures/"
+  lead="LM-OTS signs a whole message with 51 hash chains. It is safe as long as each key signs only once."
+>
+  <h2>From one digit to a message</h2>
+  <p>A chain signs one digit from 0 to 15. To sign a message of any length:</p>
+  <ol>
+    <li>Hash the message to 24 bytes.</li>
+    <li>Write the hash as 48 hexadecimal digits. Each is a number from 0 to 15.</li>
+    <li>Give every digit a chain of its own, and reveal the value each digit points to.</li>
+  </ol>
+  <p>
+    That leaves the gap from the <a href={url("/post-quantum/lms/")}>previous page</a>: anyone can hash a revealed value forward, so a
+    forger can raise any digit.
+  </p>
+
+  <h2>The checksum</h2>
+  <p>
+    The fix is to sign a second number that moves the other way. The checksum adds up how far each digit is from 15:
+  </p>
+  <pre><code>checksum = (15 - digit 1) + (15 - digit 2) + ... + (15 - digit 48)</code></pre>
+  <p>
+    Raise any digit of the message and the checksum gets smaller. The checksum is signed with chains too, so a smaller
+    checksum needs one of those chains to go backward, which nobody can do.
+  </p>
+  <ChecksumDemo client:load />
+  <p>
+    In LM-OTS the checksum of 48 digits is at most 48 × 15 = 720, which fits in three hexadecimal digits. So a key has
+    48 + 3 = <strong>51 chains</strong>. That is for digits of 4 bits. <a href="#width">Wider digits</a> need fewer
+    chains.
+  </p>
+
+  <h2>A whole signature</h2>
+  <p>A one-time key is 51 chains, used in three steps:</p>
+  <ol>
+    <li>
+      <strong>Make the key.</strong> Walk every chain from its secret start to its end, then hash the 51 ends together.
+      That one 24-byte hash is the one-time public key.
+    </li>
+    <li><strong>Sign.</strong> Hash the message, and reveal the value on each chain that its digit points to.</li>
+    <li>
+      <strong>Verify.</strong> Finish every chain from the revealed value, hash the 51 ends, and compare the result with
+      the public key.
+    </li>
+  </ol>
+  <p>
+    The <a href={url("/post-quantum/lms/")}>previous page</a> published the end of its one chain. Publishing 51 ends would take 1,224
+    bytes, so LM-OTS publishes a hash of them. A verifier loses nothing by this, because finishing the chains gives the
+    ends anyway.
+  </p>
+  <OtsGrid client:load />
+  <p>
+    Four hashes are involved. Each gives a 24-byte result, and each also takes in where it is being used:
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Hash</th><th>Input</th><th>Secret?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Value 0 of chain <code>i</code>, its start</td>
+          <td><code>I || q || i || 0xff || SEED</code></td>
+          <td class="secret">✓</td>
+        </tr>
+        <tr>
+          <td>Value <code>j + 1</code> of chain <code>i</code></td>
+          <td><code>I || q || i || j || value[j]</code></td>
+          <td class="secret">✓ if below the value in the signature</td>
+        </tr>
+        <tr>
+          <td>One-time public key</td>
+          <td><code>I || q || 0x8080 || end[0] || ... || end[50]</code>, where a chain's end is its value 15</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Message hash</td>
+          <td><code>I || q || 0x8181 || C || message</code></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>
+      <code>SEED</code> is 24 secret bytes, and the only secret here. It is the private key: all 51 chain starts come
+      from it, so the signer stores nothing else.
+    </li>
+    <li><code>I</code> is a 16-byte identifier that a set of one-time keys shares.</li>
+    <li><code>q</code> is this key's number within the set.</li>
+    <li>
+      <code>C</code> is a 24-byte randomizer that the signer picks and puts in the signature, so nobody can predict the
+      message hash ahead of time.
+    </li>
+    <li>
+      <code>0xff</code>, <code>0x8080</code> and <code>0x8181</code> are fixed tags that keep the four kinds of hash
+      apart.
+    </li>
+  </ul>
+  <p>
+    <code>I</code> and <code>q</code> are public. Together they name one key out of all the one-time keys there are,
+    and one seed gives a different set of chain starts for each. The
+    <a href={url("/post-quantum/lms/merkle-tree/")}>next page</a> shows what a set of keys is for. Because each hash names its
+    key, chain and step, work spent attacking one hash is no help against any other.
+  </p>
+
+  <h2 id="width">Wider digits</h2>
+  <p>
+    A digit here has been 4 bits of the message hash. That width is a parameter of LM-OTS, called <code>w</code>, and
+    the standard allows 1, 2, 4 or 8 bits. With 8, each digit is a whole byte of the hash, from 0 to 255:
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th></th><th class="num"><code>w</code> = 4</th><th class="num"><code>w</code> = 8</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Digits in the message hash</td><td class="num">48</td><td class="num">24</td></tr>
+        <tr><td>Digits in the checksum</td><td class="num">3</td><td class="num">2</td></tr>
+        <tr><td>Chains</td><td class="num">51</td><td class="num">26</td></tr>
+        <tr><td>Steps in a chain</td><td class="num">15</td><td class="num">255</td></tr>
+        <tr><td>Signature bytes</td><td class="num">1,252</td><td class="num">652</td></tr>
+        <tr><td>Hashes to walk every chain to its end</td><td class="num">765</td><td class="num">6,630</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Wider digits need fewer chains, so the signature is about half as long. The chains are longer, so making a key,
+    signing and verifying each take about eight times as many hashes. Everything else is the same: the checksum, the
+    three steps and the four hashes. The standard names the two <code>LMOTS_SHA256_N24_W4</code> and
+    <code>LMOTS_SHA256_N24_W8</code>. The diagrams on these pages all use digits of 4 bits.
+  </p>
+
+  <h2>Why only once</h2>
+  <p>
+    One signature reveals one value on each chain. A second signature with the same key reveals another, and on each
+    chain the lower of the two opens up everything above it. A forger no longer needs to go backward. They need a
+    message whose digits all land in the open part, and they can keep trying messages until one does.
+  </p>
+  <ReuseDemo client:load />
+  <div class="callout role-bad">
+    <strong>A one-time key must sign one message</strong>
+    This is a property of the scheme, not of an implementation. The only defence is never to use a key twice. The
+    <a href={url("/post-quantum/lms/merkle-tree/")}>next page</a> shows how one public key can stand for many one-time keys.
+  </div>
+</Page>
+
+<style>
+  .secret {
+    color: var(--secret);
+    font-weight: 500;
+  }
+</style>

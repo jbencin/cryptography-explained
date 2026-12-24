@@ -53,7 +53,7 @@ export const sections: Section[] = [
         path: "/hash-functions/what-is-a-hash-function/",
         title: "What is a hash function?",
         summary: "A one-way function that turns any input into a short fingerprint of a fixed size.",
-        status: "planned",
+        status: "ready",
       },
       {
         path: "/hash-functions/sha-2/",
@@ -147,10 +147,27 @@ export const sections: Section[] = [
         title: "Hash-based",
         items: [
           {
-            path: "/post-quantum/lms/",
             title: "LMS",
-            summary: "A signature scheme built from a hash function and nothing else: one-time signatures, joined by a Merkle tree.",
-            status: "planned",
+            items: [
+              {
+                path: "/post-quantum/lms/",
+                title: "Signing with a hash function",
+                summary: "Why hashes are a safer base than elliptic curves, and how a chain of them signs one digit.",
+                status: "ready",
+              },
+              {
+                path: "/post-quantum/lms/one-time-signatures/",
+                title: "One-time signatures",
+                summary: "51 chains sign a whole message, and why they can do it only once.",
+                status: "ready",
+              },
+              {
+                path: "/post-quantum/lms/merkle-tree/",
+                title: "Many signatures from one key",
+                summary: "A Merkle tree turns 32 one-time keys into a single 48-byte public key.",
+                status: "ready",
+              },
+            ],
           },
           {
             path: "/post-quantum/xmss/",
