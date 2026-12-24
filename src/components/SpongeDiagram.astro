@@ -1,0 +1,198 @@
+---
+// The sponge as a picture: three blocks go in, one hash comes out. The two
+// tracks are the two parts of the state.
+const RATE = 132;
+const CAPACITY = 214;
+// Where each block is XORed in, and the permutation that follows it
+const turns = [0, 1, 2].map((i) => ({ n: i + 1, xor: 150 + 240 * i, box: 212 + 240 * i }));
+const BOX = 78;
+const END = 852;
+const OUT = 818;
+---
+
+<figure class="widget">
+  <div class="widget-title">
+    <strong>A sponge, hashing a message of three blocks</strong>
+    <span>Left to right</span>
+  </div>
+  <div class="diagram">
+    <svg
+      viewBox="0 0 880 300"
+      role="img"
+      aria-label="Three blocks are XORed into the rate, one at a time, with the permutation f after each. The hash is then read from the rate. The capacity runs through every permutation and is never read."
+    >
+      <defs>
+        <marker id="sponge-in" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--sig)"></path>
+        </marker>
+        <marker id="sponge-out" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--public)"></path>
+        </marker>
+      </defs>
+
+      <!-- The two parts of the state, which start as zeros -->
+      <text class="zero mono" x="34" y={RATE + 5} text-anchor="end">0</text>
+      <text class="zero mono" x="34" y={CAPACITY + 5} text-anchor="end">0</text>
+      <line class="rate" x1="44" y1={RATE} x2={END} y2={RATE}></line>
+      <line class="capacity" x1="44" y1={CAPACITY} x2={END} y2={CAPACITY}></line>
+      <text class="rate-label" x="48" y={RATE - 12}>rate</text>
+      <text class="capacity-label" x="48" y={CAPACITY - 12}>capacity</text>
+      <text class="capacity-label" x={END} y={CAPACITY + 24} text-anchor="end">never read</text>
+
+      {
+        turns.map((turn) => (
+          <>
+            <rect class="block" x={turn.xor - 44} y="22" width="88" height="34" rx="6" />
+            <text class="block-label" x={turn.xor} y="44" text-anchor="middle">
+              block {turn.n}
+            </text>
+            <line class="in" x1={turn.xor} y1="58" x2={turn.xor} y2={RATE - 14} marker-end="url(#sponge-in)" />
+            <circle class="xor" cx={turn.xor} cy={RATE} r="11" />
+            <path class="plus" d={`M${turn.xor - 6} ${RATE}h12M${turn.xor} ${RATE - 6}v12`} />
+            <rect class="f" x={turn.box} y={RATE - 34} width={BOX} height={CAPACITY - RATE + 68} rx="8" />
+            <text class="f-label" x={turn.box + BOX / 2} y={(RATE + CAPACITY) / 2 + 2} text-anchor="middle">
+              f
+            </text>
+            <text class="f-note" x={turn.box + BOX / 2} y={(RATE + CAPACITY) / 2 + 22} text-anchor="middle">
+              24 rounds
+            </text>
+          </>
+        ))
+      }
+
+      <!-- The hash, read from the rate after the last permutation -->
+      <rect class="hash" x={OUT - 44} y="22" width="88" height="34" rx="6"></rect>
+      <text class="hash-label" x={OUT} y="44" text-anchor="middle">hash</text>
+      <line class="out" x1={OUT} y1={RATE} x2={OUT} y2="60" marker-end="url(#sponge-out)"></line>
+      <circle class="tap" cx={OUT} cy={RATE} r="4.5"></circle>
+
+      <!-- The two phases -->
+      <path class="phase" d={`M106 272v8H${turns[2].box + BOX}v-8`}></path>
+      <text class="phase-label" x={(106 + turns[2].box + BOX) / 2} y="296" text-anchor="middle">absorb</text>
+      <path class="phase" d={`M${OUT - 22} 272v8H${END}v-8`}></path>
+      <text class="phase-label" x={(OUT - 22 + END) / 2} y="296" text-anchor="middle">squeeze</text>
+    </svg>
+  </div>
+  <figcaption>
+    Each ⊕ is an XOR, and each <i>f</i> is one run of the permutation, which mixes the whole state. A block goes into the
+    rate only, but after <i>f</i> the capacity depends on it too.
+  </figcaption>
+</figure>
+
+<style>
+  svg {
+    min-width: 40rem;
+  }
+
+  line,
+  path {
+    fill: none;
+  }
+
+  .rate {
+    stroke: var(--accent);
+    stroke-width: 4;
+  }
+
+  .capacity {
+    stroke: var(--secret);
+    stroke-width: 4;
+  }
+
+  .rate-label,
+  .capacity-label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .rate-label {
+    fill: var(--accent);
+  }
+
+  .capacity-label {
+    fill: var(--secret);
+  }
+
+  .zero {
+    fill: var(--muted);
+    font-size: 15px;
+  }
+
+  .block {
+    fill: var(--sig-soft);
+    stroke: var(--sig);
+    stroke-width: 1.5;
+  }
+
+  .block-label {
+    fill: var(--sig);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .in {
+    stroke: var(--sig);
+    stroke-width: 1.5;
+  }
+
+  .xor {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .plus {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .f {
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .f-label {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-style: italic;
+    font-weight: 650;
+  }
+
+  .f-note {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+
+  .hash {
+    fill: var(--public-soft);
+    stroke: var(--public);
+    stroke-width: 1.5;
+  }
+
+  .hash-label {
+    fill: var(--public);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .out {
+    stroke: var(--public);
+    stroke-width: 1.5;
+  }
+
+  .tap {
+    fill: var(--public);
+  }
+
+  .phase {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+  }
+
+  .phase-label {
+    fill: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+</style>

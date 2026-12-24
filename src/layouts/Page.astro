@@ -15,12 +15,12 @@ interface Props {
 const { path, lead } = Astro.props;
 const index = pages.findIndex((p) => p.page.path === path);
 if (index < 0) throw new Error(`No page at ${path} in data/nav.ts`);
-const { page, section, groups } = pages[index];
+const { page, section, groups, topic } = pages[index];
 const previous = pages[index - 1]?.page;
 const next = pages[index + 1]?.page;
-// A page of a group inside a group, such as a page on LMS, names that group
-// in its title, which would not say what it is about otherwise
-const title = [page.title, ...(groups.length > 1 ? groups.slice(-1) : []), SITE_NAME].join(" · ");
+// A page of a topic, such as LMS, names the topic in its title, which would
+// not say what it is about otherwise
+const title = [page.title, ...(topic ? [topic] : []), SITE_NAME].join(" · ");
 ---
 
 <Base title={title} description={page.summary} section={section.id}>

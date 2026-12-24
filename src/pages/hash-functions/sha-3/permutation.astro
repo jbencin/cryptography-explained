@@ -1,0 +1,134 @@
+---
+import RoundSteps from "../../../components/widgets/RoundSteps.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/sha-3/permutation/"
+  lead="The permutation at the centre of SHA-3 is five small steps, done 24 times over. None of the steps is hard to follow. Together they spread a change in one bit across all 1,600."
+>
+  <h2>The state, as 25 lanes</h2>
+  <p>
+    <a href={url("/hash-functions/sha-3/")}>The previous page</a> treated the state as 200 bytes in a row. The
+    permutation treats the same bits as a grid of five by five <em>lanes</em>, each 64 bits long. A lane is the size
+    of one register in a modern processor, so a step on a lane is one instruction.
+  </p>
+  <p>
+    The lanes are filled in reading order. The first 8 bytes of the state are lane (0, 0), the next 8 are lane (1, 0),
+    and so on along each row. For SHA3-256 the rate is the first 17 lanes and the capacity is the last 8.
+  </p>
+  <p>Three words name the ways to cut the grid:</p>
+  <ul>
+    <li>A <em>lane</em> is the 64 bits at one place in the grid.</li>
+    <li>A <em>row</em> is five bits, one from each lane across the grid, at the same position in each.</li>
+    <li>A <em>column</em> is five bits, one from each lane down the grid, at the same position in each.</li>
+  </ul>
+
+  <h2>Five steps make a round</h2>
+  <p>The permutation is 24 rounds. Each round does the same five steps in the same order, named by Greek letters.</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Step</th><th>What it does</th><th>What it is for</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>θ</b> theta</td>
+          <td>XORs into each bit the parity of two columns beside it</td>
+          <td>Spreads a change to other lanes. One changed bit becomes 11.</td>
+        </tr>
+        <tr>
+          <td><b>ρ</b> rho</td>
+          <td>Rotates each lane by its own fixed number of places</td>
+          <td>Spreads a change along the lanes</td>
+        </tr>
+        <tr>
+          <td><b>π</b> pi</td>
+          <td>Moves the lanes to other places in the grid</td>
+          <td>Breaks up the rows and columns, so that the next round mixes bits that have not yet met</td>
+        </tr>
+        <tr>
+          <td><b>χ</b> chi</td>
+          <td>XORs into each bit the AND of the next two bits in its row, with the first of the two inverted</td>
+          <td>Makes the permutation more than a set of XORs. It is the only step that does.</td>
+        </tr>
+        <tr>
+          <td><b>ι</b> iota</td>
+          <td>XORs a constant into lane (0, 0), a different one in each round</td>
+          <td>Makes each round different from the others, and each place in a lane different from the others</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The whole permutation uses four operations: XOR, AND, NOT and rotation. There is no addition and no table to look
+    anything up in. That makes it small in hardware, and it means that the time it takes does not depend on the data,
+    which is one less thing for an attacker to measure.
+  </p>
+
+  <h2>Watch a difference spread</h2>
+  <p>
+    The figure runs the permutation on two inputs at once and marks the bits where their states differ. The two inputs
+    it starts with, <code>bat</code> and <code>cat</code>, differ in one bit. Press <b>Next step</b> a few times,
+    then <b>Finish the round</b>, and watch the count.
+  </p>
+  <RoundSteps client:load />
+  <p>What to look for:</p>
+  <ul>
+    <li>
+      The first θ turns one differing bit into 11. ρ and π move those 11 without adding to them, and χ about
+      doubles them. The next θ then has many bits to work on, and each one spreads again.
+    </li>
+    <li>
+      By the end of the third round, about half of the 1,600 bits differ, and the count stays near 800 from there on.
+      Half is what two unrelated states would give, so the states look unrelated long before the last round.
+    </li>
+    <li>ι never changes the count. It XORs the same constant into both states, so no difference is made or lost.</li>
+  </ul>
+
+  <h2>Why χ matters most</h2>
+  <p>
+    θ, ρ, π and ι are all <em>linear</em>: each bit that comes out is the XOR of some of the bits that went in. Any
+    number of linear steps, one after another, is still linear. A permutation made only of these would be a set of
+    1,600 equations in 1,600 unknowns, and a computer solves those in a moment.
+  </p>
+  <p>
+    χ is the one step that uses AND, which makes it not linear. After several rounds, each bit of the output is a
+    tangle of ANDs of ANDs of the input bits, and no way is known to solve for the input.
+  </p>
+  <p>
+    χ alone would not be enough either. It works on one row of five bits at a time and would never mix one row with
+    another. The linear steps do the spreading, χ does the tangling, and the rounds take turns at each.
+  </p>
+
+  <h2>Why 24 rounds</h2>
+  <p>
+    Three rounds are enough to make two states look unrelated to the eye, but an attacker has better tools than the
+    eye. The usual way to measure how much room a design has is to attack it with some of its rounds left out, and see
+    how many it takes to stop the attack.
+  </p>
+  <p>
+    After more than fifteen years of public work on Keccak, real collisions have been made for versions cut down to
+    5 of the 24 rounds. Attacks that exist only on paper, at a cost far beyond what anyone can spend, reach 6 rounds
+    for collisions and 5 for preimages. Nothing is known that does better against the full hash functions than trying
+    inputs one at a time.
+  </p>
+  <p>
+    That is a wide margin, and the designers of Keccak have since put forward functions that use 12 rounds and run
+    twice as fast. <a href={url("/hash-functions/sha-3/variants/")}>The next page</a> has more on those.
+  </p>
+
+  <h2>It runs backward too</h2>
+  <p>
+    Each of the five steps can be undone. ι is undone by XORing the same constant again, ρ by rotating back, and π by
+    moving the lanes back. χ and θ take more work, but each has an exact inverse. So the permutation never loses
+    anything: every state comes from one state and leads to one state.
+  </p>
+  <p>
+    This is unusual for the inside of a hash function, which is supposed to be one-way. In SHA-3 the permutation is
+    not what makes it so. The sponge is, by never showing the capacity, as
+    <a href={url("/hash-functions/sha-3/")}>the previous page</a> describes. The permutation has one job, which is to
+    mix.
+  </p>
+</Page>

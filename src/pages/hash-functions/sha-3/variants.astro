@@ -1,0 +1,266 @@
+---
+import SpongeVariants from "../../../components/widgets/SpongeVariants.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/sha-3/variants/"
+  lead="The same sponge and the same permutation are behind a family of functions. They differ in a few bits of padding, in the size of the capacity, and in how much output they give. Those small differences are enough to make their outputs unrelated."
+>
+  <h2>What can be changed</h2>
+  <p>
+    <a href={url("/hash-functions/sha-3/")}>The sponge</a> leaves three choices open, and each function in the family
+    is one set of answers to them:
+  </p>
+  <ul>
+    <li>
+      <strong>The bits after the message.</strong> Padding starts with a few bits that say which function this is.
+      Two functions with different bits here give unrelated outputs for the same message. This is called
+      <em>domain separation</em>.
+    </li>
+    <li><strong>The capacity.</strong> A larger capacity is stronger and slower, because it leaves a smaller rate.</li>
+    <li><strong>The length of the output.</strong> A sponge can be squeezed for as many bytes as are wanted.</li>
+  </ul>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Function</th>
+          <th>Bits after the message</th>
+          <th>First byte of padding</th>
+          <th>Capacity</th>
+          <th>Output</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SHA3-224, SHA3-256, SHA3-384, SHA3-512</td>
+          <td class="mono">01</td>
+          <td class="mono">06</td>
+          <td>Twice the output</td>
+          <td>Fixed: 224, 256, 384 or 512 bits</td>
+        </tr>
+        <tr>
+          <td>SHAKE128</td>
+          <td class="mono">1111</td>
+          <td class="mono">1f</td>
+          <td>256 bits</td>
+          <td>Any length</td>
+        </tr>
+        <tr>
+          <td>SHAKE256</td>
+          <td class="mono">1111</td>
+          <td class="mono">1f</td>
+          <td>512 bits</td>
+          <td>Any length</td>
+        </tr>
+        <tr>
+          <td>cSHAKE128, cSHAKE256</td>
+          <td class="mono">00</td>
+          <td class="mono">04</td>
+          <td>256 or 512 bits</td>
+          <td>Any length</td>
+        </tr>
+        <tr>
+          <td>The original Keccak, such as Keccak-256</td>
+          <td>None</td>
+          <td class="mono">01</td>
+          <td>Twice the output</td>
+          <td>Fixed</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    SHA3-256, SHAKE256 and Keccak-256 all have a capacity of 512 bits, so they have the same rate and run the same
+    permutation on blocks of the same size. The figure puts one message through all three.
+  </p>
+  <SpongeVariants client:load />
+
+  <h2>SHAKE: output of any length</h2>
+  <p>
+    SHAKE128 and SHAKE256 are in the same standard as SHA-3,
+    <a href="https://doi.org/10.6028/NIST.FIPS.202">FIPS 202</a>. They are <em>extendable-output functions</em>, or
+    XOFs: the caller says how many bytes it wants. To give more than one block of output, the sponge reads the rate,
+    runs the permutation again, reads the rate again, and goes on for as long as it is asked to.
+  </p>
+  <p>
+    The number in the name is not a length. It is the strength, in bits, that the function can reach, and it is half
+    of the capacity. The output also has to be long enough to carry that strength:
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Function</th>
+          <th class="num">Rate</th>
+          <th class="num">Output</th>
+          <th class="num">Hashes to find a collision</th>
+          <th class="num">Hashes to find a preimage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SHAKE128</td>
+          <td class="num">168 bytes</td>
+          <td class="num">32 bytes</td>
+          <td class="num">2<sup>128</sup></td>
+          <td class="num">2<sup>128</sup></td>
+        </tr>
+        <tr>
+          <td>SHA3-256</td>
+          <td class="num">136 bytes</td>
+          <td class="num">32 bytes</td>
+          <td class="num">2<sup>128</sup></td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+        <tr>
+          <td>SHAKE256</td>
+          <td class="num">136 bytes</td>
+          <td class="num">64 bytes</td>
+          <td class="num">2<sup>256</sup></td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+        <tr>
+          <td>SHA3-512</td>
+          <td class="num">72 bytes</td>
+          <td class="num">64 bytes</td>
+          <td class="num">2<sup>256</sup></td>
+          <td class="num">2<sup>512</sup></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    A SHAKE function is as hard to find collisions in as the SHA-3 function beside it in the table, and it takes in
+    more of the message with each run of the permutation. What it gives up is strength against preimages beyond
+    2<sup>128</sup> or 2<sup>256</sup>, which no attacker could use anyway. This is why most new designs that are
+    built on Keccak use SHAKE.
+  </p>
+  <div class="callout">
+    <strong>A shorter output is the start of a longer one</strong>
+    The length asked for is not part of what SHAKE hashes. Sixteen bytes of SHAKE256 of a message are the first
+    sixteen of its 32 bytes. Two uses that must not be related to each other need different inputs, and different
+    lengths are not enough.
+  </div>
+  <p>
+    An XOF is most useful as a source of many bytes from a few. A scheme can keep a 32-byte seed and stretch it with
+    SHAKE into thousands of bytes that look random and that anyone with the seed can make again. ML-KEM and ML-DSA
+    send the largest part of a public key this way, as a seed.
+  </p>
+
+  <h2>The original Keccak</h2>
+  <p>
+    The Keccak that won the competition in 2012 had no bits after the message. Its padding was a <code>1</code>,
+    zeros, and a <code>1</code>, so the first byte of padding was <code>01</code>. When NIST wrote the standard in
+    2015, it added the two bits <code>01</code> for SHA-3 and the four bits <code>1111</code> for SHAKE, to keep the
+    two kinds of function apart and to leave room for others.
+  </p>
+  <p>
+    In the three years between, software was written to the original design, and some systems still use it. It is
+    usually called Keccak-256, or Keccak-512, to tell it from SHA-3.
+  </p>
+  <p>
+    Nothing else was changed. The original Keccak has the same permutation, the same rate and capacity, and the same
+    strength as the SHA-3 function of the same size. But its hashes are different, as the figure above shows, so the
+    two cannot stand in for each other. A library that offers both will have them under different names, and it is
+    worth checking which one a system means when it says only "Keccak" or only "SHA-3".
+  </p>
+
+  <h2>Functions built on SHAKE</h2>
+  <p>
+    A year after SHA-3, NIST published four more functions in
+    <a href="https://doi.org/10.6028/NIST.SP.800-185">SP 800-185</a>. All of them are the same sponge, with more put
+    in front of the message.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Function</th><th>What it adds</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>cSHAKE</td>
+          <td>
+            A name and a label of the caller's choice, absorbed as a first block before the message. Each label gives
+            what amounts to a separate hash function.
+          </td>
+        </tr>
+        <tr>
+          <td>KMAC</td>
+          <td>
+            A secret key, absorbed before the message, so that only someone who has the key can make or check the
+            output. This is safe to do with a sponge, because its output
+            <a href={url("/hash-functions/sha-3/")}>cannot be extended</a>.
+          </td>
+        </tr>
+        <tr>
+          <td>TupleHash</td>
+          <td>
+            The length of each item in a list, so that the list (<code>ab</code>, <code>c</code>) and the list
+            (<code>a</code>, <code>bc</code>) have different hashes.
+          </td>
+        </tr>
+        <tr>
+          <td>ParallelHash</td>
+          <td>A way to split a long message into pieces that can be hashed at the same time on several processors.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Half the rounds: TurboSHAKE and KangarooTwelve</h2>
+  <p>
+    <a href={url("/hash-functions/sha-3/permutation/")}>The previous page</a> showed that the best attacks reach about
+    a quarter of the 24 rounds. The designers of Keccak took that as room to spare, and defined functions that use
+    12 rounds and so run about twice as fast.
+  </p>
+  <ul>
+    <li><strong>TurboSHAKE128 and TurboSHAKE256</strong> are SHAKE with 12 rounds in place of 24.</li>
+    <li>
+      <strong>KangarooTwelve</strong> is built on TurboSHAKE, and hashes a long message as many pieces at once, on as
+      many processors as there are.
+    </li>
+  </ul>
+  <p>
+    Both are specified in <a href="https://www.rfc-editor.org/rfc/rfc9861">RFC 9861</a>, published in 2025. They are
+    not NIST standards, and none of the schemes on this site use them.
+  </p>
+
+  <h2>Where these turn up</h2>
+  <p>
+    The post-quantum standards were written after SHA-3, and most of them use this family for all of their hashing.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Scheme</th><th>What it uses</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href={url("/post-quantum/ml-kem/")}>ML-KEM</a></td>
+          <td>SHA3-256, SHA3-512, SHAKE128 and SHAKE256</td>
+        </tr>
+        <tr>
+          <td><a href={url("/post-quantum/ml-dsa/")}>ML-DSA</a></td>
+          <td>SHAKE128 and SHAKE256</td>
+        </tr>
+        <tr>
+          <td><a href={url("/post-quantum/falcon/")}>Falcon</a></td>
+          <td>SHAKE256</td>
+        </tr>
+        <tr>
+          <td><a href={url("/post-quantum/slh-dsa/")}>SLH-DSA</a></td>
+          <td>SHAKE256, or SHA-2, by parameter set</td>
+        </tr>
+        <tr>
+          <td>
+            <a href={url("/post-quantum/lms/")}>LMS</a> and <a href={url("/post-quantum/xmss/")}>XMSS</a>
+          </td>
+          <td>SHA-2 or SHAKE, by parameter set</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</Page>

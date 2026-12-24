@@ -1,0 +1,200 @@
+---
+import SpongeDiagram from "../../../components/SpongeDiagram.astro";
+import SpongeWalk from "../../../components/widgets/SpongeWalk.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/sha-3/"
+  lead="SHA-3 keeps 1,600 bits of state. It mixes a message into part of that state, one block at a time, and reads the hash back out of the same part. The rest of the state is never shown to anyone, and that is where the security comes from."
+>
+  <h2>Why there is a second standard</h2>
+  <p>
+    In 2004 and 2005, researchers made collisions in MD5, and showed that collisions in SHA-1 could be found far
+    sooner than they should be. Those were the two hash functions that most software then used. SHA-2 is built on the
+    same plan as both of them, and nobody could be sure that the attacks would stop there.
+  </p>
+  <p>
+    So in 2007 NIST, the United States standards body, opened a public competition for a hash function built in a
+    different way. Sixty-four designs were sent in. After five years of public attacks on them, the winner was Keccak,
+    by Guido Bertoni, Joan Daemen, Michaël Peeters and Gilles Van Assche. It became the SHA-3 standard,
+    <a href="https://doi.org/10.6028/NIST.FIPS.202">FIPS 202</a>, in 2015.
+  </p>
+  <p>
+    The attacks never did reach SHA-2, which is still sound and still the more widely used of the two. SHA-3 is a
+    second choice that shares no design with the first, so that a break of one says nothing about the other.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th></th><th>SHA-2</th><th>SHA-3</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Standard since</td><td>2002</td><td>2015</td></tr>
+        <tr>
+          <td>Built from</td>
+          <td>A compression function, used once for each block</td>
+          <td>A permutation of one large state, inside a sponge</td>
+        </tr>
+        <tr><td>State kept between blocks</td><td>256 or 512 bits</td><td>1,600 bits</td></tr>
+        <tr><td>What the hash is</td><td>The final state, or most of it</td><td>A part of the final state</td></tr>
+        <tr><td>Output</td><td>A fixed size</td><td>A fixed size, or any length with SHAKE</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>The sponge</h2>
+  <p>
+    The state of SHA-3 is 1,600 bits, which is 200 bytes. It is split into two parts. The first part is the
+    <em>rate</em>, and it is the only part that the message goes into and the only part that the hash comes out of.
+    The second part is the <em>capacity</em>, and nothing outside the function ever writes to it or reads from it.
+  </p>
+  <p>Hashing a message takes three stages:</p>
+  <ol>
+    <li>
+      <strong>Pad.</strong> A few bits are added to the end of the message, to bring it to a whole number of blocks.
+      A block is as long as the rate.
+    </li>
+    <li>
+      <strong>Absorb.</strong> The state starts as zeros. Each block in turn is XORed into the rate, and then the whole
+      state is mixed by a fixed <em>permutation</em>, written <i>f</i>.
+    </li>
+    <li>
+      <strong>Squeeze.</strong> When the last block has been mixed in, the hash is read from the start of the rate.
+    </li>
+  </ol>
+  <SpongeDiagram />
+  <p>
+    The permutation is the same every time. It has no key, and it does not depend on the message or on which block is
+    being absorbed. <a href={url("/hash-functions/sha-3/permutation/")}>The next page</a> opens it up. For this page,
+    it is enough to know that it mixes all 1,600 bits so well that each bit that comes out depends on every bit that
+    went in.
+  </p>
+
+  <h2>Watch it run</h2>
+  <p>
+    This is SHA-3 running on a message of your choice, one stage at a time. Press <b>Next</b> until the hash is read.
+    Then make the message shorter than one block, or change the function, and see how the split between rate and
+    capacity moves.
+  </p>
+  <SpongeWalk client:load />
+  <p>Three things to look for:</p>
+  <ul>
+    <li>
+      When a block goes in, only the rate changes. When the permutation runs, every byte of the state changes, and
+      the capacity now depends on the block as well.
+    </li>
+    <li>
+      The hash is a short run of bytes at the start of the state. Most of the state, and all of the capacity, is
+      thrown away without being shown.
+    </li>
+    <li>A function with a longer hash has a larger capacity and a smaller rate, so the same message takes more blocks.</li>
+  </ul>
+
+  <h2>Padding</h2>
+  <p>
+    A message is rarely a whole number of blocks, so SHA-3 adds to the end of it. First come the two bits
+    <code>01</code>, which mark the function as SHA-3. Then comes a <code>1</code> bit, as many <code>0</code> bits as
+    it takes to fill the block, and a last <code>1</code> bit.
+  </p>
+  <p>
+    Most software works in whole bytes. SHA-3 counts the bits of a byte from the lowest, so in bytes the padding is
+    <code>06</code>, then zeros, then <code>80</code>. If there is room for only one byte, the two are combined into
+    <code>86</code>. The grey cells in the figure above are these bytes.
+  </p>
+  <p>
+    Padding is added to every message, including one that already fills its last block, which gets a whole block of
+    padding. So no two messages are the same once they are padded, and a message cannot be mistaken for a shorter one
+    followed by its padding.
+  </p>
+  <p>
+    The two bits at the start are what tell SHA-3 apart from the other functions built on the same sponge.
+    <a href={url("/hash-functions/sha-3/variants/")}>SHAKE, Keccak and other variants</a> lists what each of them
+    puts there.
+  </p>
+
+  <h2 id="sizes">The four sizes</h2>
+  <p>
+    SHA-3 comes in four sizes, named by the length of the hash in bits. In each, the capacity is twice as long as the
+    hash, and the rate is what is left of the 1,600 bits.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Function</th>
+          <th class="num">Hash</th>
+          <th class="num">Rate</th>
+          <th class="num">Capacity</th>
+          <th class="num">Hashes to find a collision</th>
+          <th class="num">Hashes to find a preimage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SHA3-224</td>
+          <td class="num">224 bits</td>
+          <td class="num">1,152 bits</td>
+          <td class="num">448 bits</td>
+          <td class="num">2<sup>112</sup></td>
+          <td class="num">2<sup>224</sup></td>
+        </tr>
+        <tr>
+          <td>SHA3-256</td>
+          <td class="num">256 bits</td>
+          <td class="num">1,088 bits</td>
+          <td class="num">512 bits</td>
+          <td class="num">2<sup>128</sup></td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+        <tr>
+          <td>SHA3-384</td>
+          <td class="num">384 bits</td>
+          <td class="num">832 bits</td>
+          <td class="num">768 bits</td>
+          <td class="num">2<sup>192</sup></td>
+          <td class="num">2<sup>384</sup></td>
+        </tr>
+        <tr>
+          <td>SHA3-512</td>
+          <td class="num">512 bits</td>
+          <td class="num">576 bits</td>
+          <td class="num">1,024 bits</td>
+          <td class="num">2<sup>256</sup></td>
+          <td class="num">2<sup>512</sup></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    These are the same numbers as for a SHA-2 hash of the same length, which is what the competition asked for. The
+    price is speed. SHA3-512 takes in only 72 bytes of message for each run of the permutation, where SHA3-256 takes
+    in 136.
+  </p>
+  <div class="callout">
+    <strong>SHA3-256 is not SHA-256</strong>
+    The names are close, and both give 256 bits, but SHA-256 is a SHA-2 function. The two give unrelated hashes for the
+    same input, and software that expects one will not accept the other.
+  </div>
+
+  <h2>What the capacity is for</h2>
+  <p>
+    The permutation can be run backward as well as forward. Someone who had the whole of the final state could undo
+    the last run of it, XOR out the last block, and go on back to the start. A hash function is supposed to be
+    <a href={url("/hash-functions/what-is-a-hash-function/")}>one-way</a>, so the whole state must never be given out.
+  </p>
+  <p>
+    That is the work of the capacity. The hash shows a part of the rate and none of the capacity. To run SHA3-256
+    backward from a hash, an attacker would first have to guess the rest of the state, and the 512 bits of capacity
+    alone are far too many to guess. In general, a sponge with a capacity of <i>c</i> bits holds up to about
+    2<sup><i>c</i>/2</sup> tries, whatever is done with the rate.
+  </p>
+  <p>
+    Keeping part of the state hidden has a second use. The hash from SHA-256 is its whole final state, so anyone who
+    has the hash of a message can carry on from it, and work out the hash of that message with more data on the end,
+    without knowing the message. This is called a <em>length extension</em>, and it is why a secret key cannot safely
+    be mixed into SHA-256 by putting it in front of the data. A SHA-3 hash does not hold enough of the state to carry
+    on from, so the same trick does not work.
+  </p>
+</Page>

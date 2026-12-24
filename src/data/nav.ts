@@ -25,7 +25,16 @@ export type Page = {
 };
 
 /** A heading in the menu with entries under it. It has no page of its own. */
-export type Group = { title: string; items: Entry[] };
+export type Group = {
+  title: string;
+  items: Entry[];
+  /**
+   * Set for one subject spread over several pages, such as LMS, and not for a
+   * kind of subject, such as block ciphers. The menu shows a topic as an
+   * entry, and its pages have its name in their browser titles.
+   */
+  topic?: boolean;
+};
 
 export type Entry = Page | Group;
 
@@ -62,10 +71,28 @@ export const sections: Section[] = [
         status: "planned",
       },
       {
-        path: "/hash-functions/sha-3/",
         title: "SHA-3 family",
-        summary: "SHA-3 and SHAKE, built on the Keccak sponge: a design unlike SHA-2, so that the two would not share a weakness.",
-        status: "planned",
+        topic: true,
+        items: [
+          {
+            path: "/hash-functions/sha-3/",
+            title: "The sponge",
+            summary: "How SHA-3 soaks up a message of any length and squeezes out a hash, and the four sizes it comes in.",
+            status: "ready",
+          },
+          {
+            path: "/hash-functions/sha-3/permutation/",
+            title: "Inside the permutation",
+            summary: "The five steps that scramble the 1,600 bits of SHA-3's state, and why it repeats them 24 times.",
+            status: "ready",
+          },
+          {
+            path: "/hash-functions/sha-3/variants/",
+            title: "SHAKE, Keccak and other variants",
+            summary: "The functions built on the same sponge: SHAKE, with output of any length, the original Keccak, and the keyed ones.",
+            status: "ready",
+          },
+        ],
       },
     ],
   },
@@ -148,6 +175,7 @@ export const sections: Section[] = [
         items: [
           {
             title: "LMS",
+            topic: true,
             items: [
               {
                 path: "/post-quantum/lms/",
@@ -216,11 +244,15 @@ export type Located = {
   section: Section;
   /** The titles of the groups the page is under, outermost first */
   groups: string[];
+  /** The title of the topic the page is part of, if it is part of one */
+  topic?: string;
 };
 
-const locate = (section: Section, items: Entry[], groups: string[]): Located[] =>
+const locate = (section: Section, items: Entry[], groups: string[], topic?: string): Located[] =>
   items.flatMap((item) =>
-    isPage(item) ? [{ page: item, section, groups }] : locate(section, item.items, [...groups, item.title]),
+    isPage(item)
+      ? [{ page: item, section, groups, topic }]
+      : locate(section, item.items, [...groups, item.title], item.topic ? item.title : topic),
   );
 
 /** Every page of the site, in reading order */

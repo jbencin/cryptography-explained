@@ -32,7 +32,7 @@ const { items, current, detail = false } = Astro.props;
           </a>
         </li>
       ) : (
-        <li class="group">
+        <li class:list={["group", { topic: item.topic }]}>
           <span class="label">{item.title}</span>
           <Astro.self items={item.items} current={current} detail={detail} />
         </li>
@@ -71,9 +71,8 @@ const { items, current, detail = false } = Astro.props;
     color: var(--muted);
   }
 
-  /* A group inside a group, such as LMS, reads as an entry with entries of
-     its own */
-  .group .group > .label {
+  /* A topic, such as LMS, reads as an entry with entries of its own */
+  .topic > .label {
     padding: 0.32rem 0.6rem 0.1rem;
     font-size: 0.94rem;
     font-weight: 500;
@@ -82,7 +81,7 @@ const { items, current, detail = false } = Astro.props;
     color: var(--ink);
   }
 
-  .detail .group .group > .label {
+  .detail > .topic > .label {
     padding: 0.5rem 0.6rem 0.1rem;
     font-family: var(--font-display);
     font-size: 1.02rem;
