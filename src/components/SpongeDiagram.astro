@@ -84,8 +84,9 @@ const OUT = 818;
     min-width: 40rem;
   }
 
+  /* Not the arrowheads, which are paths with a fill of their own */
   line,
-  path {
+  path:not([fill]) {
     fill: none;
   }
 

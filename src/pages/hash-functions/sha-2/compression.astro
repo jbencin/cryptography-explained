@@ -1,0 +1,162 @@
+---
+import RoundDiagram from "../../../components/RoundDiagram.astro";
+import CompressRounds from "../../../components/widgets/CompressRounds.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/sha-2/compression/"
+  lead="The compression function of SHA-256 takes 256 bits of state and a block of 512 bits, and gives back 256 bits of state. It does this with 64 rounds of addition, rotation and simple logic, and one last addition that stops it from being run backward."
+>
+  <h2>Three parts</h2>
+  <p>
+    <a href={url("/hash-functions/sha-2/")}>The previous page</a> used the compression function as a closed box. Inside,
+    it does three things:
+  </p>
+  <ol>
+    <li>It stretches the 16 words of the block into 64 words, one for each round.</li>
+    <li>
+      It copies the state into eight <em>working words</em>, named <i>a</i> to <i>h</i>, and runs 64 rounds on them.
+      Each round mixes in one of the 64 words.
+    </li>
+    <li>It adds the state that came in to the working words. The sum is the state that goes out.</li>
+  </ol>
+
+  <h2>Sixty-four words from sixteen</h2>
+  <p>
+    A block is 64 bytes, which SHA-256 reads as 16 words of 32 bits. These are words 0 to 15. Each word from 16 to 63
+    is made from four of the words before it:
+  </p>
+  <p class="formula">
+    <i>W</i><sub><i>t</i></sub> = σ<sub>1</sub>(<i>W</i><sub><i>t</i>−2</sub>) + <i>W</i><sub><i>t</i>−7</sub> +
+    σ<sub>0</sub>(<i>W</i><sub><i>t</i>−15</sub>) + <i>W</i><sub><i>t</i>−16</sub>
+  </p>
+  <p>
+    Each σ takes one word and XORs together three copies of it: two that are rotated by different amounts, and one
+    that is shifted. The + is addition of 32-bit numbers, with any carry out of the top thrown away.
+  </p>
+  <p>
+    The reason for stretching the block is that 16 words are too few. If each word of the block were used in one
+    round and never again, someone looking for a collision could change a word and have only the rounds after it to
+    deal with. With the stretching, a change to any word of the block changes most of the words after word 16, and
+    comes back in round after round.
+  </p>
+
+  <h2>One round</h2>
+  <p>
+    A round takes the eight working words, one of the 64 words, and one constant. It makes two new working words and
+    moves the other six along.
+  </p>
+  <RoundDiagram />
+  <p>The names in the two boxes stand for small functions of whole words:</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>What it does</th><th>What it is for</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Ch</b>(<i>e</i>, <i>f</i>, <i>g</i>), choose</td>
+          <td>Each bit of <i>e</i> chooses a bit: from <i>f</i> if it is 1, and from <i>g</i> if it is 0</td>
+          <td rowspan="2">These use AND, so a bit that comes out is not a plain XOR of the bits that went in</td>
+        </tr>
+        <tr>
+          <td><b>Maj</b>(<i>a</i>, <i>b</i>, <i>c</i>), majority</td>
+          <td>Each bit is the value that two or more of the three words have there</td>
+        </tr>
+        <tr>
+          <td><b>Σ<sub>0</sub></b>(<i>a</i>) and <b>Σ<sub>1</sub></b>(<i>e</i>)</td>
+          <td>XORs together three copies of the word, each rotated by a different amount</td>
+          <td>Sends each bit to three places in the word</td>
+        </tr>
+        <tr>
+          <td><b>+</b></td>
+          <td>Adds 32-bit numbers</td>
+          <td>Carries a change in one bit up into the bits above it</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The 64 constants come from the same kind of place as
+    <a href={url("/hash-functions/sha-2/")}>the starting state</a>. Each is the first 32 bits after the point of the
+    cube root of a prime, for the first 64 primes. They make every round different from the others.
+  </p>
+  <p>
+    The strength of the round is in the mixture. XOR and rotation are simple if a word is treated as 32 separate bits.
+    Addition is simple if a word is treated as one number. Neither is simple from the other's point of view, and Ch
+    and Maj are simple from neither. An attack has to deal with all three at once.
+    <a href={url("/hash-functions/sha-3/permutation/")}>SHA-3</a> makes a different choice, and uses no addition at
+    all.
+  </p>
+
+  <h2>Watch a difference spread</h2>
+  <p>
+    The figure runs the compression function on two inputs at once and marks the bits where they differ. The inputs
+    it starts with, <code>bat</code> and <code>cat</code>, differ in one bit, which is in word 0 of the block. Press
+    <b>Next round</b> a few times and watch the count.
+  </p>
+  <CompressRounds client:load />
+  <p>What to look for:</p>
+  <ul>
+    <li>
+      After round 1, only <i>a</i> and <i>e</i> differ, in a few bits. Each round after it moves those differences
+      down one row and makes new ones above them. After four rounds, all eight words differ.
+    </li>
+    <li>
+      By round 6, about half of the 256 bits differ, and the count stays near 128 from there on. Half is what two
+      unrelated states would give.
+    </li>
+    <li>
+      In the lower grid, words 1 to 15 are the same for both inputs. From word 16 on, the one changed bit shows up in
+      more and more of each word.
+    </li>
+    <li>The last step adds the same starting state to both, and the hashes that come out are unrelated.</li>
+  </ul>
+
+  <h2>Why 64 rounds</h2>
+  <p>
+    Six rounds are enough to scramble a difference that someone else chose. An attacker chooses their own. They pick
+    both blocks, word by word, and can use each word to cancel a difference that an earlier word made. For the first
+    16 rounds they have a free hand, because those rounds use the words of the block as they are. After that, the
+    words are made by the stretching rule, and the attacker has to live with what it gives them.
+  </p>
+  <p>
+    The usual way to measure how much room a design has is to attack it with some of its rounds left out. For
+    SHA-256, real collisions have been made for versions cut down to 31 of the 64 rounds. Attacks that exist only on
+    paper reach close to 40 rounds for collisions, and into the upper 40s for preimages, at costs that are barely
+    below trying every input. After 25 years of public work, nothing is known that does better against the full
+    function than trying inputs one at a time.
+  </p>
+
+  <h2>The last addition</h2>
+  <p>
+    The 64 rounds can be run backward by anyone who has the block. After a round, six of the eight words are the
+    words from before it, moved one place. From those, <i>T</i> can be worked out, and then the two words that the
+    round replaced. Step by step, the working words go back to the state that came in.
+  </p>
+  <p>
+    So the rounds alone are not one-way. They are a cipher: the block is the key, and it scrambles the state in a way
+    that the same key can undo. What makes the compression function one-way is its last step, which adds the state
+    that came in to the words that came out of the rounds.
+  </p>
+  <p>
+    To go backward now, an attacker who has the output and the block would first have to take that addition away, and
+    for that they need the state that came in, which is the thing they are looking for. This way of making a one-way
+    function from a cipher is called the Davies–Meyer construction.
+  </p>
+  <div class="callout">
+    <strong>Two ways to be one-way</strong>
+    SHA-2 and SHA-3 both have a core that can be run backward. SHA-2 adds the input to the output, so that the output
+    alone is not enough to start from. <a href={url("/hash-functions/sha-3/")}>SHA-3</a> keeps part of the state
+    hidden, so that the output is not a whole state.
+  </div>
+</Page>
+
+<style>
+  .formula {
+    font-size: 1.05rem;
+    padding-left: 1.2rem;
+  }
+</style>

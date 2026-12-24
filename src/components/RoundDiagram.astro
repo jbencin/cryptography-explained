@@ -1,0 +1,229 @@
+---
+// One round of SHA-256 as a picture. The row of words after the round is
+// drawn one place to the left, so that a word that only moves goes straight
+// down.
+const LETTERS = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const PITCH = 92;
+const W = 70;
+const H = 34;
+const BEFORE = 150;
+const AFTER = 276;
+const MIX = 62;
+const MIX_H = 44;
+/** The left edge of the word that is `i` places along in the row before the round */
+const x = (i: number) => 118 + PITCH * i;
+/** The middle of it */
+const mid = (i: number) => x(i) + W / 2;
+// Where the result of the right-hand box turns down to meet `d`, between `d` and `e`
+const DROP = (x(3) + W + x(4)) / 2;
+const ADD = 230;
+---
+
+<figure class="widget">
+  <div class="widget-title">
+    <strong>One round of SHA-256</strong>
+    <span>Eight words of 32 bits, before and after</span>
+  </div>
+  <div class="diagram">
+    <svg
+      viewBox="0 0 880 330"
+      role="img"
+      aria-label="Before the round there are eight words, a to h. Words a, b, c, e, f and g each move one place along, to become b, c, d, f, g and h. A value T is made from e, f, g and h, the constant of the round and one word of the message. The new e is d plus T. The new a is T plus a mix of a, b and c. The old h is used up."
+    >
+      <defs>
+        <marker id="round-move" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--calc)"></path>
+        </marker>
+        <marker id="round-new" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--accent)"></path>
+        </marker>
+        <marker id="round-in" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--sig)"></path>
+        </marker>
+      </defs>
+
+      <!-- What comes from outside the eight words -->
+      <rect class="constant" x={x(4) + 40} y="10" width="140" height="28" rx="6"></rect>
+      <text class="constant-label" x={x(4) + 110} y="29" text-anchor="middle">K: a fixed constant</text>
+      <line class="tap" x1={x(4) + 110} y1="38" x2={x(4) + 110} y2={MIX - 3} marker-end="url(#round-move)"></line>
+      <rect class="word" x={x(6) + 4} y="10" width="158" height="28" rx="6"></rect>
+      <text class="word-label" x={x(6) + 83} y="29" text-anchor="middle">W: a word of the block</text>
+      <line class="word-in" x1={x(6) + 83} y1="38" x2={x(6) + 83} y2={MIX - 3} marker-end="url(#round-in)"></line>
+
+      <!-- The two mixes, and what each one reads -->
+      {[0, 1, 2, 4, 5, 6, 7].map((i) => <line class="tap" x1={mid(i) + 14} y1={BEFORE} x2={mid(i) + 14} y2={MIX + MIX_H + 3} marker-end="url(#round-move)" />)}
+      <rect class="mix" x={x(0)} y={MIX} width={x(2) + W - x(0)} height={MIX_H} rx="8"></rect>
+      <text class="formula" x={(x(0) + x(2) + W) / 2} y={MIX + 27} text-anchor="middle">new a = T + Σ<tspan class="sub" dy="4">0</tspan><tspan dy="-4">(a) + Maj(a, b, c)</tspan></text>
+      <rect class="mix" x={x(4)} y={MIX} width={x(7) + W - x(4)} height={MIX_H} rx="8"></rect>
+      <text class="formula" x={(x(4) + x(7) + W) / 2} y={MIX + 27} text-anchor="middle">T = h + Σ<tspan class="sub" dy="4">1</tspan><tspan dy="-4">(e) + Ch(e, f, g) + K + W</tspan></text>
+
+      <!-- T goes to the left-hand mix, and down to be added to d -->
+      <line class="made" x1={x(4)} y1={MIX + MIX_H / 2} x2={x(2) + W + 3} y2={MIX + MIX_H / 2} marker-end="url(#round-new)"></line>
+      <text class="made-label" x={x(3) + 10} y={MIX + MIX_H / 2 - 8}>T</text>
+      <path class="made" d={`M${DROP} ${MIX + MIX_H / 2}V${ADD}H${mid(3) + 14}`} marker-end="url(#round-new)"></path>
+      <!-- The new a -->
+      <path class="made" d={`M${x(0)} ${MIX + MIX_H / 2}H${mid(-1)}V${AFTER - 3}`} marker-end="url(#round-new)"></path>
+
+      <!-- Before the round, and each word on its way down -->
+      <text class="row" x="50" y={BEFORE + 22} text-anchor="end">before</text>
+      {
+        LETTERS.map((letter, i) => (
+          <>
+            <rect class="before" x={x(i)} y={BEFORE} width={W} height={H} rx="6" />
+            <text class="letter" x={mid(i) - 14} y={BEFORE + 23} text-anchor="middle">
+              {letter}
+            </text>
+            {i < 7 && (
+              <line
+                class={i === 3 ? "made" : "move"}
+                x1={mid(i)}
+                y1={BEFORE + H}
+                x2={mid(i)}
+                y2={AFTER - 3}
+                marker-end={i === 3 ? "url(#round-new)" : "url(#round-move)"}
+              />
+            )}
+          </>
+        ))
+      }
+      <circle class="add" cx={mid(3)} cy={ADD} r="11"></circle>
+      <path class="plus" d={`M${mid(3) - 6} ${ADD}h12M${mid(3)} ${ADD - 6}v12`}></path>
+      <text class="gone" x={mid(7)} y={BEFORE + H + 20} text-anchor="middle">used up</text>
+
+      <!-- After the round -->
+      {
+        LETTERS.map((letter, i) => (
+          <>
+            <rect class={i === 0 || i === 4 ? "after new" : "after"} x={x(i - 1)} y={AFTER} width={W} height={H} rx="6" />
+            <text class={i === 0 || i === 4 ? "letter new" : "letter"} x={mid(i - 1)} y={AFTER + 23} text-anchor="middle">
+              {letter}
+            </text>
+          </>
+        ))
+      }
+      <text class="row" x={x(7) + 6} y={AFTER + 22}>after</text>
+    </svg>
+  </div>
+  <figcaption>
+    Every + is addition of 32-bit words, with any carry out of the top thrown away. Six of the eight words only move
+    one place along. The two in blue are made new, and everything the round mixes in reaches them through <i>T</i>.
+  </figcaption>
+</figure>
+
+<style>
+  svg {
+    min-width: 44rem;
+  }
+
+  /* Not the arrowheads, which are paths with a fill of their own */
+  line,
+  path:not([fill]) {
+    fill: none;
+  }
+
+  .before,
+  .after {
+    fill: var(--calc-soft);
+    stroke: var(--calc);
+    stroke-width: 1.5;
+  }
+
+  .after.new {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+
+  .letter {
+    fill: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .letter.new {
+    fill: var(--accent);
+  }
+
+  .row,
+  .gone {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+
+  .move,
+  .tap {
+    stroke: var(--calc);
+    stroke-width: 1.5;
+  }
+
+  .tap {
+    stroke-dasharray: 3 3;
+  }
+
+  .made {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .made-label {
+    fill: var(--accent);
+    font-size: 15px;
+    font-style: italic;
+    font-weight: 650;
+  }
+
+  .mix {
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .formula {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .sub {
+    font-size: 10px;
+  }
+
+  .constant {
+    fill: var(--calc-soft);
+    stroke: var(--calc);
+    stroke-width: 1.5;
+  }
+
+  .constant-label {
+    fill: var(--calc);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .word {
+    fill: var(--sig-soft);
+    stroke: var(--sig);
+    stroke-width: 1.5;
+  }
+
+  .word-label {
+    fill: var(--sig);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .word-in {
+    stroke: var(--sig);
+    stroke-width: 1.5;
+  }
+
+  .add {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .plus {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+</style>

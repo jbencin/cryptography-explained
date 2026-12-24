@@ -1,0 +1,241 @@
+---
+import LengthExtension from "../../../components/widgets/LengthExtension.svelte";
+import Sha2Family from "../../../components/widgets/Sha2Family.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/sha-2/variants/"
+  lead="SHA-2 is six functions. Two of them are full designs, one with words of 32 bits and one with words of 64. The other four are those two again, with a different starting state and a shorter hash. The shorter ones are safer in one way, which the second half of this page shows."
+>
+  <h2>Two designs, six functions</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Function</th>
+          <th class="num">Words</th>
+          <th class="num">Block</th>
+          <th class="num">Rounds</th>
+          <th class="num">Hash</th>
+          <th class="num">Hashes to find a collision</th>
+          <th class="num">Hashes to find a preimage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SHA-224</td>
+          <td class="num">32 bits</td>
+          <td class="num">64 bytes</td>
+          <td class="num">64</td>
+          <td class="num">224 bits</td>
+          <td class="num">2<sup>112</sup></td>
+          <td class="num">2<sup>224</sup></td>
+        </tr>
+        <tr>
+          <td>SHA-256</td>
+          <td class="num">32 bits</td>
+          <td class="num">64 bytes</td>
+          <td class="num">64</td>
+          <td class="num">256 bits</td>
+          <td class="num">2<sup>128</sup></td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+        <tr>
+          <td>SHA-384</td>
+          <td class="num">64 bits</td>
+          <td class="num">128 bytes</td>
+          <td class="num">80</td>
+          <td class="num">384 bits</td>
+          <td class="num">2<sup>192</sup></td>
+          <td class="num">2<sup>384</sup></td>
+        </tr>
+        <tr>
+          <td>SHA-512</td>
+          <td class="num">64 bits</td>
+          <td class="num">128 bytes</td>
+          <td class="num">80</td>
+          <td class="num">512 bits</td>
+          <td class="num">2<sup>256</sup></td>
+          <td class="num">2<sup>512</sup></td>
+        </tr>
+        <tr>
+          <td>SHA-512/224</td>
+          <td class="num">64 bits</td>
+          <td class="num">128 bytes</td>
+          <td class="num">80</td>
+          <td class="num">224 bits</td>
+          <td class="num">2<sup>112</sup></td>
+          <td class="num">2<sup>224</sup></td>
+        </tr>
+        <tr>
+          <td>SHA-512/256</td>
+          <td class="num">64 bits</td>
+          <td class="num">128 bytes</td>
+          <td class="num">80</td>
+          <td class="num">256 bits</td>
+          <td class="num">2<sup>128</sup></td>
+          <td class="num">2<sup>256</sup></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    SHA-256, SHA-384 and SHA-512 were in the first version of the standard. SHA-224 was added in 2004, and the last
+    two in 2012.
+  </p>
+
+  <h2>SHA-512: the same design, with wider words</h2>
+  <p>
+    SHA-512 is <a href={url("/hash-functions/sha-2/")}>SHA-256</a> with every word 64 bits long in place of 32. The
+    state is still eight words, so it is 512 bits. A block is still 16 words, so it is 128 bytes. The rest follows:
+  </p>
+  <ul>
+    <li>There are 80 rounds in place of 64, and so 80 words are made from each block and there are 80 constants.</li>
+    <li>The rotations are by different amounts, to suit the wider words.</li>
+    <li>The length at the end of the padding is 16 bytes in place of 8.</li>
+    <li>
+      The constants and the starting state come from the same roots of the same primes, taken to 64 bits. Those of
+      SHA-256 are the first halves of them.
+    </li>
+  </ul>
+  <p>
+    <a href={url("/hash-functions/sha-2/compression/")}>The round</a> is the same, step for step.
+  </p>
+  <p>
+    A processor with 64-bit registers does a 64-bit addition as fast as a 32-bit one. So SHA-512 takes in twice as
+    many bytes for each block, for only a quarter more rounds, and it is faster than SHA-256 on such a processor. That
+    stops being true on a processor with instructions built in for SHA-256, which many now have.
+  </p>
+
+  <h2>The shorter hashes</h2>
+  <p>The other four functions each take one of the two designs and change two things:</p>
+  <ul>
+    <li>The hash is the first part of the last state, and the rest is thrown away.</li>
+    <li>The starting state is different.</li>
+  </ul>
+  <p>
+    SHA-224 is SHA-256 without the last of its eight words. SHA-384 is SHA-512 without the last two. SHA-512/256 and
+    SHA-512/224 are SHA-512 cut down to the first 256 or 224 bits.
+  </p>
+  <Sha2Family client:load />
+  <p>
+    The different starting state keeps the functions apart. With the same one, SHA-224 of a message would be the first
+    28 bytes of its SHA-256, and anyone who had the longer hash would have the shorter one too. The
+    <a href={url("/hash-functions/sha-3/variants/")}>SHA-3 family</a> does the same job with a few bits of padding.
+  </p>
+  <p>
+    SHA-512/256 gives a hash of the same length as SHA-256, and takes as many tries to break. It exists for two
+    reasons. It has the speed of SHA-512 on 64-bit processors. And it keeps half of its state to itself, which
+    closes the hole that the rest of this page is about.
+  </p>
+
+  <h2 id="length-extension">Length extension</h2>
+  <p>
+    <a href={url("/hash-functions/sha-2/")}>The first page of this section</a> noted that the hash of SHA-256 is the
+    whole of its last state. Two more facts go with that one:
+  </p>
+  <ul>
+    <li>The padding of a message depends on its length and on nothing else, so anyone can work it out.</li>
+    <li>The compression function has no secrets. Anyone can run it from any state.</li>
+  </ul>
+  <p>
+    Put together, they mean this. Someone who has the hash of a message, and knows how long the message is, can work
+    out the hash of a longer message: the first one, then its padding, then anything they like. They do not need the
+    first message to do it.
+  </p>
+  <p>
+    That does no harm when the message is public, since anyone could hash the longer message from the start. It does
+    harm when part of the message is a secret. The obvious way to prove that a message came from someone who holds a
+    key is to hash the key and the message together and send the hash along as a <em>tag</em>. With SHA-256, that is
+    not safe.
+  </p>
+  <LengthExtension client:load />
+  <p>Things to try:</p>
+  <ul>
+    <li>
+      Move the guess away from 16. The tags stop matching, and the server rejects the message. An attacker who does
+      not know the length of the key sends one message for each length, and one of them is accepted.
+    </li>
+    <li>
+      Change the key. As long as the guess is the right length, the attack works with any key, and the attacker's tag
+      is made without it.
+    </li>
+    <li>
+      Make the message longer, until the key and the message fill more than one block. The glue moves, and the attack
+      works as before.
+    </li>
+  </ul>
+  <p>
+    The attacker cannot choose the whole of the longer message. It always starts with the first message and its
+    padding, which a careful server might notice. But many formats, like the one in the figure, take the last value
+    given for a name, and skip over bytes that they do not understand.
+  </p>
+  <div class="callout">
+    <strong>This is not a break of SHA-256</strong>
+    Nobody can find a collision or a preimage this way, and SHA-256 does everything that a
+    <a href={url("/hash-functions/what-is-a-hash-function/")}>hash function</a> promises. Length extension breaks one
+    way of using it, which the function was never designed to support.
+  </div>
+
+  <h2>What to use in its place</h2>
+  <p>
+    The standard way to make a tag from a key and a hash function is <em>HMAC</em>, which dates from 1996. It hashes
+    twice. The first hash is of the key and the message. The second is of the key and the first hash. The second hash
+    hides the last state of the first, so there is nothing to carry on from. HMAC with SHA-256 is in almost every
+    protocol that uses a shared key.
+  </p>
+  <p>The other way out is a function that does not give out its whole state:</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Function</th><th class="num">Bits of the last state held back</th><th>Can its hash be extended?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>SHA-256</td><td class="num">0</td><td>Yes</td></tr>
+        <tr><td>SHA-512</td><td class="num">0</td><td>Yes</td></tr>
+        <tr><td>SHA-224</td><td class="num">32</td><td>Yes, by trying all 2<sup>32</sup> values of the missing word</td></tr>
+        <tr><td>SHA-384</td><td class="num">128</td><td>No</td></tr>
+        <tr><td>SHA-512/256</td><td class="num">256</td><td>No</td></tr>
+        <tr><td>SHA-512/224</td><td class="num">288</td><td>No</td></tr>
+        <tr><td>SHA3-256 and the rest of SHA-3</td><td class="num">1,088 or more</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <a href={url("/hash-functions/sha-3/")}>SHA-3</a> was designed after this was understood, and holds back most of
+    its state by design.
+  </p>
+
+  <h2>Where these turn up</h2>
+  <p>
+    SHA-256 is the default hash of most of the schemes on this site that are built from a hash function, and SHA-512
+    is used where a longer hash is needed.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Scheme</th><th>What it uses</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href={url("/post-quantum/lms/")}>LMS</a></td>
+          <td>SHA-256, whole or cut down to 192 bits, in its most used parameter sets</td>
+        </tr>
+        <tr>
+          <td><a href={url("/post-quantum/xmss/")}>XMSS</a></td>
+          <td>SHA-256 or SHA-512, by parameter set</td>
+        </tr>
+        <tr>
+          <td><a href={url("/post-quantum/slh-dsa/")}>SLH-DSA</a></td>
+          <td>SHA-256, and SHA-512 as well in the larger sizes, in the parameter sets that are built on SHA-2</td>
+        </tr>
+        <tr>
+          <td><a href={url("/legacy/rsa-and-ecdsa/")}>RSA and ECDSA</a></td>
+          <td>SHA-256 or SHA-384, to hash the message before it is signed</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</Page>

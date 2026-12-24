@@ -1,0 +1,119 @@
+---
+import ChainDiagram from "../../../components/ChainDiagram.astro";
+import BlockWalk from "../../../components/widgets/BlockWalk.svelte";
+import { url } from "../../../data/nav";
+import Page from "../../../layouts/Page.astro";
+---
+
+<Page
+  path="/hash-functions/sha-2/"
+  lead="SHA-256 keeps 256 bits of state. It cuts a message into blocks of 64 bytes, and uses each block in turn to scramble the state. When the blocks run out, the state is the hash."
+>
+  <h2>Where SHA-2 comes from</h2>
+  <p>
+    SHA-2 was designed at the NSA, the United States signals intelligence agency, and published by NIST in 2001. It
+    has been a federal standard since 2002, and the current text of it is
+    <a href="https://doi.org/10.6028/NIST.FIPS.180-4">FIPS 180-4</a>. It replaced SHA-1, whose 160-bit hashes were
+    getting too short, and which has since been broken.
+  </p>
+  <p>
+    SHA-2 is a family of six functions. The one in widest use by far is SHA-256, which checks most of the
+    certificates, software updates and signatures on the internet. This page and
+    <a href={url("/hash-functions/sha-2/compression/")}>the next</a> describe SHA-256.
+    <a href={url("/hash-functions/sha-2/variants/")}>The third</a> covers the other five, which differ from it
+    only in sizes.
+  </p>
+
+  <h2>The plan</h2>
+  <p>
+    A hash function has to take a message of any length, and it is hard to design something that mixes an input of
+    any length well. SHA-2 gets around this. It is built on a <em>compression function</em>, which takes an input of
+    one fixed size, and it uses that function over and over.
+  </p>
+  <ol>
+    <li>
+      <strong>Pad.</strong> Bytes are added to the end of the message, to bring it to a whole number of blocks. A
+      block is 64 bytes.
+    </li>
+    <li><strong>Start.</strong> The state is set to eight fixed words of 32 bits, the same for every message.</li>
+    <li>
+      <strong>Compress.</strong> The compression function takes the state and the first block, and gives a new state.
+      It does the same with the second block, and so on to the last.
+    </li>
+    <li><strong>Read.</strong> The state after the last block is the hash.</li>
+  </ol>
+  <ChainDiagram />
+  <p>
+    This plan is called the Merkle–Damgård construction, after Ralph Merkle and Ivan Damgård. Each of them proved the
+    same thing about it in 1989: if nobody can find a collision in the compression function, then nobody can find a
+    collision in the whole hash. So the designers of SHA-2 had only to get the compression function right, and that
+    is a function with an input of 96 bytes.
+  </p>
+
+  <h2>Padding</h2>
+  <p>SHA-256 adds three things to the end of every message:</p>
+  <ul>
+    <li>one byte, <code>80</code>, which is a <code>1</code> bit followed by seven <code>0</code> bits,</li>
+    <li>as many zero bytes as it takes to end 8 bytes short of a whole block,</li>
+    <li>the length of the message in bits, as a number of 8 bytes.</li>
+  </ul>
+  <p>
+    That is at least 9 bytes. A message of 55 bytes fits in one block with its padding, and a message of 56 bytes
+    takes two.
+  </p>
+  <p>
+    The length is there for the proof. With it, two messages of different lengths have different last blocks, and a
+    message can never be the padded form of a shorter one. Without it, a collision in the hash would not have to come
+    from a collision in the compression function, and the proof would fail.
+  </p>
+
+  <h2>Watch it run</h2>
+  <p>
+    This is SHA-2 running on a message of your choice, one block at a time. Press <b>Next</b> until the hash is read.
+    Then shorten the message until it fits in one block, or change the function.
+  </p>
+  <BlockWalk client:load />
+  <p>Three things to look for:</p>
+  <ul>
+    <li>
+      Every block changes every word of the state. A state does not record which block changed what, and it is no
+      larger after a hundred blocks than after one.
+    </li>
+    <li>
+      The hash of SHA-256 is the whole of the last state. SHA-224 and SHA-384 throw away one or two words of theirs.
+    </li>
+    <li>
+      SHA-384 and SHA-512 have blocks of 128 bytes and words of 64 bits, so the same message takes fewer blocks and
+      gives a state twice as large.
+    </li>
+  </ul>
+
+  <h2>The starting state</h2>
+  <p>
+    The state has to start as something, and the same something for everyone. SHA-256 uses the square roots of the
+    first eight primes, from 2 to 19. Each of the eight words is the first 32 bits after the point of one of those
+    roots.
+  </p>
+  <p>
+    The square root of 2 is 1.41421356…, and in hexadecimal the part after the point starts <code>6a09e667</code>.
+    That is the first word of the starting state in the figure above.
+  </p>
+  <p>
+    Any numbers without a pattern would have done as well. These were chosen because anyone can check where they come
+    from, which is evidence that they were not picked to hide a weakness. Cryptographers call such values
+    <em>nothing-up-my-sleeve numbers</em>.
+  </p>
+
+  <h2>The hash is the whole state</h2>
+  <p>
+    SHA-256 gives out all 256 bits of its last state and keeps nothing back. That is the plainest difference between
+    it and <a href={url("/hash-functions/sha-3/")}>SHA-3</a>, which shows a small part of a much larger state.
+  </p>
+  <p>
+    It is safe for a hash, because the compression function cannot be run backward. It does have one consequence.
+    Anyone who has the hash of a message has the state that SHA-256 ended in, and can carry on from it, to get the
+    hash of a longer message without knowing the first one. This is called
+    <a href={url("/hash-functions/sha-2/variants/") + "#length-extension"}>length extension</a>, and the third page
+    of this section shows it at work and says what to do about it.
+  </p>
+</Page>

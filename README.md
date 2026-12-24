@@ -5,8 +5,9 @@ and an emphasis on post-quantum algorithms. It has four parts: hash functions,
 symmetric ciphers, the asymmetric schemes that quantum computers break, and
 the post-quantum schemes that replace them.
 
-The site is being written. The pages on what a hash function is, on SHA-3
-and on LMS are done, and the rest are placeholders so far.
+The site is being written. The section on hash functions (what one is, SHA-2
+and SHA-3) and the pages on LMS are done, and the rest are placeholders so
+far.
 
 ## Commands
 
@@ -18,7 +19,7 @@ npm run dev      # serve the site locally, with live reload
 npm run build    # write the static site to dist/
 npm run preview  # serve dist/
 npm run check    # type-check the pages and diagrams
-npm test         # check the SHA-3 and LMS code against published test values
+npm test         # check the SHA-2, SHA-3 and LMS code against published test values
 ```
 
 `dist/` is plain HTML, CSS and JavaScript, and any static host can serve it.
@@ -39,6 +40,7 @@ SITE_BASE=/pq-explainer/ npm run build
 | `src/pages/[...slug].astro` | The "under construction" page of every page not written yet |
 | `src/components` | Parts of pages that need no JavaScript |
 | `src/components/widgets` | The interactive diagrams, as Svelte components |
+| `src/lib/sha2.ts` | All six SHA-2 functions, with the state after every round and every block, and a length extension |
 | `src/lib/keccak.ts` | SHA-3, SHAKE and the original Keccak, with the state after every step, which the diagrams draw from |
 | `src/lib/lms.ts` | LMS and LM-OTS signing and verification, which the diagrams draw from |
 | `src/lib/forge.ts` | How much work a forgery takes after a one-time key signs more than once |
@@ -69,7 +71,8 @@ file.
 - The diagrams show real values. `src/lib/lms.ts` signs and verifies with
   one-time keys of width 4, and `npm test` checks it against the signature in
   appendix A.4 of RFC 9858. `src/lib/keccak.ts` is SHA-3 as FIPS 202 defines
-  it, written to keep the state after every step, and `npm test` checks it
+  it, and `src/lib/sha2.ts` is SHA-2 as FIPS 180-4 defines it. Both are
+  written to keep the state after every step, and `npm test` checks them
   against hashes that NIST publishes and against `@noble/hashes`.
 - Four colors mean the same thing in every diagram of a signature scheme:
   secret, in the signature, computable by anyone, and public key. They are

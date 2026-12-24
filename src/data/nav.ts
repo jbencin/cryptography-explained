@@ -65,10 +65,28 @@ export const sections: Section[] = [
         status: "ready",
       },
       {
-        path: "/hash-functions/sha-2/",
         title: "SHA-2 family",
-        summary: "SHA-256 and its relatives, the most widely used hash functions, and how they work inside.",
-        status: "planned",
+        topic: true,
+        items: [
+          {
+            path: "/hash-functions/sha-2/",
+            title: "One block at a time",
+            summary: "How SHA-256 pads a message, cuts it into blocks, and works each block into 256 bits of state.",
+            status: "ready",
+          },
+          {
+            path: "/hash-functions/sha-2/compression/",
+            title: "Inside the compression function",
+            summary: "The 64 rounds that mix one block into the state of SHA-256, and the last step that makes them one-way.",
+            status: "ready",
+          },
+          {
+            path: "/hash-functions/sha-2/variants/",
+            title: "SHA-512, shorter hashes and length extension",
+            summary: "The six functions of the family, how they differ, and the weakness that the two best known of them share.",
+            status: "ready",
+          },
+        ],
       },
       {
         title: "SHA-3 family",

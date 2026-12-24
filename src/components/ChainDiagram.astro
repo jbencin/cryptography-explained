@@ -1,0 +1,160 @@
+---
+// SHA-2 as a picture: three blocks go through the compression function, one
+// after another, and the last state is the hash.
+const STATE = 170;
+// Each compression function, and the block that goes into it from above
+const turns = [0, 1, 2].map((i) => ({ n: i + 1, box: 168 + 216 * i }));
+const BOX = 92;
+const START = 28;
+const OUT = 792;
+---
+
+<figure class="widget">
+  <div class="widget-title">
+    <strong>SHA-256, hashing a message of three blocks</strong>
+    <span>Left to right</span>
+  </div>
+  <div class="diagram">
+    <svg
+      viewBox="0 0 880 270"
+      role="img"
+      aria-label="A fixed starting state goes into the compression function with block 1. The state that comes out goes into the compression function again with block 2, and again with block 3. The state after the last block is the hash."
+    >
+      <defs>
+        <marker id="chain-in" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--sig)"></path>
+        </marker>
+        <marker id="chain-state" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--accent)"></path>
+        </marker>
+      </defs>
+
+      <rect class="fixed" x={START} y={STATE - 20} width="88" height="40" rx="6"></rect>
+      <text class="fixed-label" x={START + 44} y={STATE - 1} text-anchor="middle">fixed</text>
+      <text class="fixed-label" x={START + 44} y={STATE + 14} text-anchor="middle">start</text>
+      <line class="state" x1={START + 88} y1={STATE} x2={OUT - 50} y2={STATE} marker-end="url(#chain-state)"></line>
+      <text class="state-label" x={turns[0].box + BOX + 14} y={STATE - 12}>state</text>
+      <text class="state-note" x={turns[0].box + BOX + 14} y={STATE + 22}>256 bits</text>
+
+      {
+        turns.map((turn) => (
+          <>
+            <rect class="block" x={turn.box + BOX / 2 - 44} y="22" width="88" height="34" rx="6" />
+            <text class="block-label" x={turn.box + BOX / 2} y="44" text-anchor="middle">
+              block {turn.n}
+            </text>
+            <line
+              class="in"
+              x1={turn.box + BOX / 2}
+              y1="58"
+              x2={turn.box + BOX / 2}
+              y2={STATE - 52}
+              marker-end="url(#chain-in)"
+            />
+            <rect class="f" x={turn.box} y={STATE - 48} width={BOX} height="96" rx="8" />
+            <text class="f-label" x={turn.box + BOX / 2} y={STATE + 2} text-anchor="middle">
+              compress
+            </text>
+            <text class="f-note" x={turn.box + BOX / 2} y={STATE + 22} text-anchor="middle">
+              64 rounds
+            </text>
+          </>
+        ))
+      }
+
+      <rect class="hash" x={OUT - 44} y={STATE - 20} width="88" height="40" rx="6"></rect>
+      <text class="hash-label" x={OUT} y={STATE + 5} text-anchor="middle">hash</text>
+      <text class="hash-note" x={OUT} y={STATE + 40} text-anchor="middle">all of the</text>
+      <text class="hash-note" x={OUT} y={STATE + 56} text-anchor="middle">last state</text>
+    </svg>
+  </div>
+  <figcaption>
+    Each run of the compression function takes the state and one block, and gives a new state of the same size. The
+    last block holds the padding, which ends with the length of the message.
+  </figcaption>
+</figure>
+
+<style>
+  svg {
+    min-width: 40rem;
+  }
+
+  line {
+    fill: none;
+  }
+
+  .state {
+    stroke: var(--accent);
+    stroke-width: 4;
+  }
+
+  .state-label {
+    fill: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .state-note,
+  .hash-note {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+
+  .fixed {
+    fill: var(--calc-soft);
+    stroke: var(--calc);
+    stroke-width: 1.5;
+  }
+
+  .fixed-label {
+    fill: var(--calc);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .block {
+    fill: var(--sig-soft);
+    stroke: var(--sig);
+    stroke-width: 1.5;
+  }
+
+  .block-label {
+    fill: var(--sig);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .in {
+    stroke: var(--sig);
+    stroke-width: 1.5;
+  }
+
+  .f {
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .f-label {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  .f-note {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+
+  .hash {
+    fill: var(--public-soft);
+    stroke: var(--public);
+    stroke-width: 1.5;
+  }
+
+  .hash-label {
+    fill: var(--public);
+    font-size: 14px;
+    font-weight: 600;
+  }
+</style>

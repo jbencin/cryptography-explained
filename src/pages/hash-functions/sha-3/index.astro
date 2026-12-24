@@ -12,8 +12,8 @@ import Page from "../../../layouts/Page.astro";
   <h2>Why there is a second standard</h2>
   <p>
     In 2004 and 2005, researchers made collisions in MD5, and showed that collisions in SHA-1 could be found far
-    sooner than they should be. Those were the two hash functions that most software then used. SHA-2 is built on the
-    same plan as both of them, and nobody could be sure that the attacks would stop there.
+    sooner than they should be. Those were the two hash functions that most software then used. SHA-2 is built on
+    <a href={url("/hash-functions/sha-2/")}>the same plan</a> as both of them, and nobody could be sure that the attacks would stop there.
   </p>
   <p>
     So in 2007 NIST, the United States standards body, opened a public competition for a hash function built in a
@@ -193,7 +193,8 @@ import Page from "../../../layouts/Page.astro";
   <p>
     Keeping part of the state hidden has a second use. The hash from SHA-256 is its whole final state, so anyone who
     has the hash of a message can carry on from it, and work out the hash of that message with more data on the end,
-    without knowing the message. This is called a <em>length extension</em>, and it is why a secret key cannot safely
+    without knowing the message. This is called a
+    <a href={url("/hash-functions/sha-2/variants/") + "#length-extension"}>length extension</a>, and it is why a secret key cannot safely
     be mixed into SHA-256 by putting it in front of the data. A SHA-3 hash does not hold enough of the state to carry
     on from, so the same trick does not work.
   </p>
