@@ -1,0 +1,28 @@
+---
+// The site's mark: a few points of a lattice, with the two vectors that
+// generate it. `public/favicon.svg` is the same drawing with fixed colors.
+interface Props {
+  size?: number;
+}
+
+const { size = 26 } = Astro.props;
+
+// Three rows of three points, each row shifted two units from the one below
+const points = [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => ({ x: 6 + 8 * col + 2 * (2 - row), y: 8 + 8 * row })));
+const origin = points[4];
+const ends = [points[5], points[1]];
+const rest = points.filter((p) => p !== origin && !ends.includes(p));
+---
+
+<svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+  <g fill="var(--calc)">
+    {rest.map((p) => <circle cx={p.x} cy={p.y} r="1.9" />)}
+  </g>
+  <g stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round">
+    {ends.map((p) => <line x1={origin.x} y1={origin.y} x2={p.x} y2={p.y} />)}
+  </g>
+  <g fill="var(--sig)">
+    {ends.map((p) => <circle cx={p.x} cy={p.y} r="2.4" />)}
+  </g>
+  <circle cx={origin.x} cy={origin.y} r="3" fill="var(--public)"></circle>
+</svg>

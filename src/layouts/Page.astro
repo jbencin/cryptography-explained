@@ -1,0 +1,241 @@
+---
+// The frame of every page but the home page: the menu tree beside the
+// text, and links to the pages before and after it in reading order.
+import NavTree from "../components/NavTree.astro";
+import { pages, sections, SITE_NAME, url } from "../data/nav";
+import Base from "./Base.astro";
+
+interface Props {
+  /** The page's path, as in `data/nav.ts` */
+  path: string;
+  /** One or two sentences under the title. The page's summary if not given */
+  lead?: string;
+}
+
+const { path, lead } = Astro.props;
+const index = pages.findIndex((p) => p.page.path === path);
+if (index < 0) throw new Error(`No page at ${path} in data/nav.ts`);
+const { page, section, groups } = pages[index];
+const previous = pages[index - 1]?.page;
+const next = pages[index + 1]?.page;
+---
+
+<Base title={`${page.title} · ${SITE_NAME}`} description={page.summary} section={section.id}>
+  <div class="shell">
+    <aside>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+        </svg>
+        All pages
+      </button>
+      <nav id="menu" class="menu" aria-label="All pages">
+        {
+          sections.map((s) => (
+            <div class="section">
+              <p aria-current={s === section ? "true" : undefined}>{s.title}</p>
+              <NavTree items={s.items} current={path} />
+            </div>
+          ))
+        }
+        <p class="key"><span class="ring"></span>Not written yet</p>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <p class="eyebrow">{[section.title, ...groups].join(" · ")}</p>
+        <h1>{page.title}</h1>
+        <p class="lead">{lead ?? page.summary}</p>
+      </header>
+      <article class="prose">
+        <slot />
+      </article>
+      <nav class="pager" aria-label="Previous and next page">
+        {
+          previous ? (
+            <a href={url(previous.path)}>
+              <span>Previous</span>
+              {previous.title}
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          next && (
+            <a class="next" href={url(next.path)}>
+              <span>Next</span>
+              {next.title}
+            </a>
+          )
+        }
+      </nav>
+    </main>
+  </div>
+</Base>
+
+<script>
+  // On a narrow screen the menu is closed until this button opens it
+  const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle");
+  const menu = document.getElementById("menu");
+  toggle?.addEventListener("click", () => {
+    const open = menu?.classList.toggle("open") ?? false;
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+
+  // On a short screen the menu scrolls inside its column. Start it with the
+  // current page in view. This moves the column only, never the page.
+  const column = toggle?.parentElement;
+  const current = menu?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (column && current) {
+    const offset = current.getBoundingClientRect().top - column.getBoundingClientRect().top;
+    column.scrollTop = offset - column.clientHeight / 2;
+  }
+</script>
+
+<style>
+  .shell {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: 2.5rem;
+    max-width: 84rem;
+    margin: 0 auto;
+    padding: 2rem clamp(1rem, 4vw, 2.5rem) 0;
+  }
+
+  aside {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+    max-height: calc(100dvh - 5.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    /* Room for the focus ring of the links, which the scroll box would clip */
+    padding: 2px;
+  }
+
+  .menu-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .section > p {
+    padding: 0 0.6rem;
+    margin-bottom: 0.25rem;
+    font-family: var(--font-display);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .section > p[aria-current] {
+    color: var(--accent);
+  }
+
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.6rem 0;
+    border-top: 1px solid var(--rule);
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .ring {
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 1.5px dashed var(--muted);
+    border-radius: 50%;
+  }
+
+  main {
+    min-width: 0;
+  }
+
+  main > header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    max-width: var(--measure);
+    margin-bottom: 2rem;
+  }
+
+  .eyebrow {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    max-width: var(--wide);
+    margin-top: 3.5rem;
+  }
+
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-display);
+    font-weight: 650;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .pager a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pager a span {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .pager .next {
+    text-align: right;
+  }
+
+  @media (max-width: 56rem) {
+    .shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.2rem;
+      padding-top: 1.2rem;
+    }
+
+    aside {
+      position: static;
+      max-height: none;
+    }
+
+    .menu {
+      margin-top: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    /* Without scripts there is nothing to open the menu, so it stays open */
+    :global(.js) .menu-toggle {
+      display: inline-flex;
+    }
+
+    :global(.js) .menu:not(.open) {
+      display: none;
+    }
+  }
+</style>

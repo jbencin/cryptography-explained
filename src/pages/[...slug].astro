@@ -1,0 +1,28 @@
+---
+// Serves an "under construction" page for every page in `data/nav.ts` that
+// is still `planned`. To write a page, add its file to `src/pages` and set
+// its status to `ready`, and this route stops making it.
+import UnderConstruction from "../components/UnderConstruction.astro";
+import { pages } from "../data/nav";
+import Page from "../layouts/Page.astro";
+
+export const getStaticPaths = () =>
+  pages
+    .filter(({ page }) => page.status === "planned")
+    .map(({ page }) => ({
+      // `/post-quantum/lms/` is the slug `post-quantum/lms`
+      params: { slug: page.path.replace(/^\/|\/$/g, "") },
+      props: { path: page.path },
+    }));
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+---
+
+<!-- With no lead given, the page's summary is under its title: what the page will cover -->
+<Page path={path}>
+  <UnderConstruction />
+</Page>

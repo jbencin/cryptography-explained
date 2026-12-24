@@ -1,0 +1,137 @@
+---
+// One level of the menu tree, as a list. A group renders this component
+// again for the entries under it, so the tree can be any depth.
+import { isPage, url, type Entry } from "../data/nav";
+
+interface Props {
+  items: Entry[];
+  /** The path of the page being shown, to mark it */
+  current?: string;
+  /** Show each page's summary under its title */
+  detail?: boolean;
+}
+
+const { items, current, detail = false } = Astro.props;
+---
+
+<ul class:list={{ detail }}>
+  {
+    items.map((item) =>
+      isPage(item) ? (
+        <li>
+          <a href={url(item.path)} aria-current={item.path === current ? "page" : undefined}>
+            <span class="text">
+              <b>{item.title}</b>
+              {detail && <span class="summary">{item.summary}</span>}
+            </span>
+            {item.status === "planned" && (
+              <span class="soon" title="Under construction">
+                <span class="visually-hidden">(under construction)</span>
+              </span>
+            )}
+          </a>
+        </li>
+      ) : (
+        <li class="group">
+          <span class="label">{item.title}</span>
+          <Astro.self items={item.items} current={current} detail={detail} />
+        </li>
+      ),
+    )
+  }
+</ul>
+
+<style>
+  ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  li {
+    margin: 0;
+  }
+
+  /* The entries of a group are set in from its label, along a rule */
+  .group > ul {
+    margin-left: 0.6rem;
+    padding-left: 0.4rem;
+    border-left: 1px solid var(--rule);
+  }
+
+  .label {
+    display: block;
+    padding: 0.55rem 0.6rem 0.2rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.32rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.94rem;
+    line-height: 1.35;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  a b {
+    font-weight: 400;
+  }
+
+  a:hover {
+    color: var(--accent);
+  }
+
+  a[aria-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  a[aria-current] b {
+    font-weight: 500;
+  }
+
+  /* A dashed ring marks a page that is not written yet */
+  .soon {
+    flex: none;
+    align-self: center;
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 1.5px dashed var(--muted);
+    border-radius: 50%;
+    opacity: 0.8;
+  }
+
+  /* With summaries, as on the home page */
+  .detail > li > a {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .detail > li > a .soon {
+    align-self: baseline;
+  }
+
+  .detail a b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 650;
+  }
+
+  .summary {
+    display: block;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+</style>

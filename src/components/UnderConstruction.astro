@@ -1,0 +1,70 @@
+---
+// What a page shows until it is written.
+import { url } from "../data/nav";
+---
+
+<div class="construction">
+  <svg viewBox="0 0 120 84" width="120" height="84" aria-hidden="true">
+    <!-- A block of the page already set in place, and the outlines of the ones to come -->
+    <rect class="built" x="8" y="52" width="48" height="24" rx="4"></rect>
+    <rect class="todo" x="64" y="52" width="48" height="24" rx="4"></rect>
+    <rect class="todo" x="36" y="22" width="48" height="24" rx="4"></rect>
+    <path class="hoist" d="M60 2v12M52 14h16"></path>
+  </svg>
+  <div>
+    <strong>Under construction</strong>
+    <p>This page has not been written yet. The line above says what it will cover.</p>
+  </div>
+</div>
+
+<p>
+  The <a href={url("/")}>home page</a> lists every page of the site, and which of them are written.
+</p>
+
+<style>
+  .construction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding: 1.2rem 1.4rem;
+    border: 1.5px dashed var(--rule);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  /* The text stays beside the drawing until it has less than 14rem to itself */
+  .construction > div {
+    flex: 1 1 14rem;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 650;
+  }
+
+  .construction p {
+    color: var(--muted);
+  }
+
+  .built {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+
+  .todo {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+  }
+
+  .hoist {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+</style>

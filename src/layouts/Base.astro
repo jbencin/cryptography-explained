@@ -1,0 +1,131 @@
+---
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/400-italic.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "../styles/global.css";
+import Mark from "../components/Mark.astro";
+import { firstPage, sections, SITE_NAME, url, type SectionId } from "../data/nav";
+
+interface Props {
+  title: string;
+  description: string;
+  /** The section the page belongs to, to mark it in the header */
+  section?: SectionId;
+}
+
+const { title, description, section } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- Lets the styles tell whether scripts run, before anything is drawn.
+         The menu on a narrow screen starts closed only if a script can open it. -->
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="mark" href={url("/")}>
+        <Mark />
+        <span>{SITE_NAME}</span>
+      </a>
+      <nav aria-label="Sections">
+        {
+          sections.map((s) => (
+            <a href={url(firstPage(s).path)} aria-current={s.id === section ? "true" : undefined} title={s.title}>
+              {s.short}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <p>
+        {SITE_NAME} is being written, and most pages are placeholders so far. It explains how algorithms work. To
+        protect anything real, use a reviewed library.
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1.5rem;
+    padding: 0.7rem clamp(1rem, 4vw, 2.5rem);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-left: auto;
+  }
+
+  nav a {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  nav a:hover {
+    color: var(--ink);
+  }
+
+  nav a[aria-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Where the sections no longer fit beside the title they are left out. The
+     home page lists them, and every other page has the menu. */
+  @media (max-width: 50rem) {
+    nav {
+      display: none;
+    }
+  }
+
+  .site-footer {
+    margin-top: 4rem;
+    padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 2.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+</style>

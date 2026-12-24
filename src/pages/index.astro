@@ -1,0 +1,233 @@
+---
+import NavTree from "../components/NavTree.astro";
+import QuantumSwitch from "../components/widgets/QuantumSwitch.svelte";
+import { firstPage, pages, sections, SITE_NAME, url, type SectionId } from "../data/nav";
+import Base from "../layouts/Base.astro";
+
+const hrefs = Object.fromEntries(sections.map((s) => [s.id, url(firstPage(s).path)])) as Record<SectionId, string>;
+const written = pages.filter(({ page }) => page.status === "ready").length;
+---
+
+<Base
+  title={SITE_NAME}
+  description="How hash functions, ciphers and digital signatures work, explained with interactive diagrams, with an emphasis on post-quantum algorithms."
+>
+  <main>
+    <section class="hero">
+      <div class="intro">
+        <h1>How cryptography works, and what survives a <em>quantum computer</em></h1>
+        <p class="lead">
+          Hash functions, ciphers and digital signatures, explained with diagrams you can change and watch respond.
+        </p>
+        <p>
+          The emphasis is on <strong>post-quantum</strong> algorithms: the ones built to stay secure against a quantum
+          computer, which are replacing RSA and elliptic curves now.
+        </p>
+        <p class="actions">
+          <a class="button primary" href={hrefs["hash-functions"]}>Start with hash functions</a>
+          <a class="button" href={hrefs["post-quantum"]}>Skip to post-quantum</a>
+        </p>
+      </div>
+      <QuantumSwitch client:load hrefs={hrefs} />
+    </section>
+
+    <section class="contents" id="contents">
+      <div class="contents-head">
+        <h2>What is here</h2>
+        <p>
+          The site has four parts. Each one uses ideas from the parts before it, but every page says what it relies on,
+          so you can start anywhere.
+        </p>
+        <p class="key">
+          <span class="ring"></span>
+          <span>
+            marks a page that is not written yet. {written} of {pages.length} pages are written so far.
+          </span>
+        </p>
+      </div>
+      <ol>
+        {
+          sections.map((section, i) => (
+            <li>
+              <div class="part">
+                <span class="n">{i + 1}</span>
+                <h3>
+                  <a href={hrefs[section.id]}>{section.title}</a>
+                </h3>
+                <p>{section.summary}</p>
+              </div>
+              <NavTree items={section.items} detail />
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="scope">
+      <h2>What is left out</h2>
+      <p>
+        Algorithms that are broken or retired, such as MD5, SHA-1 and DES, have no pages here. RSA and elliptic curves
+        get one short page, on what they rest on and why they are being replaced.
+      </p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: 0 clamp(1rem, 4vw, 2.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 2rem 3.5rem;
+    padding-top: 3.5rem;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 0.5rem;
+  }
+
+  .button {
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--surface);
+  }
+
+  .button.primary:hover {
+    color: var(--surface);
+    filter: brightness(1.1);
+  }
+
+  .contents {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .contents-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    max-width: var(--measure);
+  }
+
+  .key {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+
+  .ring {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 1.5px dashed var(--muted);
+    border-radius: 50%;
+  }
+
+  ol {
+    list-style: none;
+    padding: 0;
+  }
+
+  /* A part beside its pages */
+  ol > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 1rem 3rem;
+    margin: 0;
+    padding: 1.6rem 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .part {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-self: start;
+  }
+
+  .part .n {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--accent);
+  }
+
+  .part h3 {
+    font-size: 1.35rem;
+  }
+
+  .part h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .part h3 a:hover {
+    color: var(--accent);
+  }
+
+  .part p {
+    color: var(--muted);
+  }
+
+  .scope {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    max-width: var(--measure);
+    padding-top: 2rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  @media (max-width: 60rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 2rem;
+    }
+  }
+
+  @media (max-width: 44rem) {
+    ol > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

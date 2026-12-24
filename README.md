@@ -1,0 +1,65 @@
+# Cryptography Explained
+
+A static site that explains how cryptography works, with interactive diagrams
+and an emphasis on post-quantum algorithms. It has four parts: hash functions,
+symmetric ciphers, the asymmetric schemes that quantum computers break, and
+the post-quantum schemes that replace them.
+
+The site is being written. Most pages are placeholders so far.
+
+## Commands
+
+Requires Node.js 22.23.4 or later.
+
+```sh
+npm install
+npm run dev      # serve the site locally, with live reload
+npm run build    # write the static site to dist/
+npm run preview  # serve dist/
+npm run check    # type-check the pages and diagrams
+```
+
+`dist/` is plain HTML, CSS and JavaScript, and any static host can serve it.
+If the site is served from a subpath, set `SITE_BASE` when building:
+
+```sh
+SITE_BASE=/pq-explainer/ npm run build
+```
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `src/data/nav.ts` | The menu tree: every part, group and page, in reading order |
+| `src/layouts/Base.astro` | The frame of every page: fonts, header and footer |
+| `src/layouts/Page.astro` | The frame of every page but the home page: the menu beside the text, and the previous and next links |
+| `src/pages/index.astro` | The home page |
+| `src/pages/[...slug].astro` | The "under construction" page of every page not written yet |
+| `src/components` | Parts of pages that need no JavaScript |
+| `src/components/widgets` | The interactive diagrams, as Svelte components |
+| `src/styles/global.css` | Colors, type and the shared look of the diagrams |
+
+## Writing a page
+
+Every page is listed in `src/data/nav.ts`. A page there with the status
+`planned` has no file of its own, and `src/pages/[...slug].astro` serves a
+placeholder at its path. To write the page at `/post-quantum/lms/`:
+
+1. Add `src/pages/post-quantum/lms.astro`, with its text inside
+   `<Page path="/post-quantum/lms/">`.
+2. Set the page's status to `ready` in `src/data/nav.ts`.
+
+To add a page that is not in the menu yet, add it to `src/data/nav.ts` first.
+The menu, the home page and the previous and next links all follow from that
+file.
+
+## How it is built
+
+- [Astro](https://astro.build) renders every page to HTML at build time.
+  Pages ship no JavaScript except for their diagrams and the button that
+  opens the menu on a narrow screen.
+- The diagrams are [Svelte](https://svelte.dev) components. Astro renders
+  them at build time too, so a page is complete before its scripts load.
+- The look comes from the explainer of
+  [pq-vault](https://github.com/jbencin-stacks/pq-vault), where this site's
+  pages on LMS were first written.
